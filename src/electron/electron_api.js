@@ -578,7 +578,8 @@ class ElectronApi
         Object.keys(collapsedCollections).forEach((collectionName) =>
         {
             const opNames = collapsedCollections[collectionName];
-            const coreExtension = extensions.find((extension) => { return extension.name === collectionName; });
+            const collectionNamespace = collectionName.endsWith(".") ? collectionName : collectionName + ".";
+            const coreExtension = extensions.find((extension) => { return extension.name === collectionNamespace; });
             if (coreExtension)
             {
                 coreExtension.ops = helper.uniqueArray(coreExtension.ops.concat(opNames));
@@ -590,10 +591,10 @@ class ElectronApi
             let shortName = opsUtil.getExtensionShortName(collectionName);
             if (isTeam) shortName = opsUtil.getTeamNamespaceShortName(collectionName);
             const collectionDoc = {
-                "name": collectionName,
+                "name": collectionNamespace,
                 "summary": "",
                 "shortName": shortName,
-                "nameSpace": collectionName,
+                "nameSpace": collectionNamespace,
                 "shortNameDisplay": shortName,
                 "numOps": opNames.length,
                 "ops": opNames
