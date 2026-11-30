@@ -1723,12 +1723,6 @@ class ElectronApi
         {
             try
             {
-                const files = helper.getFileNamesRecursive(opDir, ".json");
-                const maxFiles = 200;
-                if (files && files.length > maxFiles)
-                {
-                    return this.error("Directory too large, more than " + maxFiles + " possible ops found.", null, "warn");
-                }
                 settings.addOpDir(opDir, true);
                 const currentProject = settings.getCurrentProject();
                 const opDirs = projectsUtil.getProjectOpDirs(currentProject);
