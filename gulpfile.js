@@ -215,9 +215,11 @@ function _additional_ops_copy(done)
             logger.info("\x1b[33m" + repo.repo, "not found at", source, "skipping its ops\x1b[0m");
             return;
         }
+        const wantedOps = repo.ops || [];
         fs.readdirSync(source).forEach((name) =>
         {
             if (!name.startsWith("Ops.") || !fs.statSync(path.join(source, name)).isDirectory()) return;
+            if (wantedOps.length > 0 && !wantedOps.some((wanted) => { return wanted.endsWith(".") ? name.startsWith(wanted) : name === wanted; })) return;
             // copy ops into proper places
             let target = path.join(opsPath, "base", name);
             if (name.startsWith("Ops.Extension."))
