@@ -21,8 +21,8 @@ import projectsUtil from "../utils/projects_util.js";
 import electronApp from "./main.js";
 import filesUtil from "../utils/files_util.js";
 import libsUtil from "../utils/libs_util.js";
-import HtmlExportElectron from "../export/export_html_electron.js";
 import PatchExportElectron from "../export/export_patch_electron.js";
+import HtmlExportElectron from "../export/export_html_electron.js";
 import storageUtil from "../utils/storage_util.js";
 
 /**
@@ -1995,35 +1995,46 @@ class ElectronApi
 
     async exportPatch()
     {
-        const service = new HtmlExportElectron(utilProvider);
-
-        const exportPromise = promisify(service.doExport.bind(service));
-
+        const service = new PatchExportElectron();
         try
         {
-            const result = await exportPromise(settings.getCurrentProject());
+            const result = await service.doExport(settings.getCurrentProject());
             return this.success("OK", result);
         }
         catch (e)
         {
-            return this.error("ERROR", e);
+            if (e.msg === "CANCELLED") return this.error("CANCELLED", null, "info");
+            return this.error(e.msg || "ERROR", { "log": e.log || [] });
         }
     }
 
-    async exportPatchBundle()
+    async exportBuildablePatch()
     {
-        const service = new PatchExportElectron(utilProvider);
-
-        const exportPromise = promisify(service.doExport.bind(service));
-
+        const service = new PatchExportElectron({ "buildable": true });
         try
         {
-            const result = await exportPromise(settings.getCurrentProject());
+            const result = await service.doExport(settings.getCurrentProject());
             return this.success("OK", result);
         }
         catch (e)
         {
-            return this.error("ERROR", e);
+            if (e.msg === "CANCELLED") return this.error("CANCELLED", null, "info");
+            return this.error(e.msg || "ERROR", { "log": e.log || [] });
+        }
+    }
+
+    async exportPatchHtml()
+    {
+        const service = new HtmlExportElectron();
+        try
+        {
+            const result = await service.doExport(settings.getCurrentProject());
+            return this.success("OK", result);
+        }
+        catch (e)
+        {
+            if (e.msg === "CANCELLED") return this.error("CANCELLED", null, "info");
+            return this.error(e.msg || "ERROR", { "log": e.log || [] });
         }
     }
 

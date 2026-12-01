@@ -31,6 +31,7 @@ class ElectronSettings
     #OPEN_DEV_TOOLS_FIELD = "openDevTools";
     #DOWNLOAD_PATH = "downloadPath";
     #LAST_PROJECT_DIR_FIELD = "lastPatchDir";
+    #LAST_OP_DIR_PARENT_FIELD = "lastOpDirParent";
     #OP_DIRS_FIELD = "opDirectories";
     #WINDOW_BOUNDS = "windowBounds";
     #WINDOW_ZOOM_FACTOR = "windowZoomFactor";
@@ -64,6 +65,7 @@ class ElectronSettings
         this.#opts.defaults[this.#RECENT_PROJECTS_FIELD] = {};
         this.#opts.defaults[this.#OP_DIRS_FIELD] = [];
         this.#opts.defaults[this.#LAST_PROJECT_DIR_FIELD] = null;
+        this.#opts.defaults[this.#LAST_OP_DIR_PARENT_FIELD] = null;
 
         this.#opts.defaults[this.#OPEN_DEV_TOOLS_FIELD] = false;
         this.#opts.defaults[this.#DOWNLOAD_PATH] = app.getPath("downloads");
@@ -210,6 +212,25 @@ class ElectronSettings
         const dir = this.get(this.#LAST_PROJECT_DIR_FIELD);
         if (dir && fs.existsSync(dir)) return dir;
         return null;
+    }
+
+    /**
+     *
+     * @returns {String|null}
+     */
+    getLastOpDirParent()
+    {
+        const dir = this.get(this.#LAST_OP_DIR_PARENT_FIELD);
+        if (dir && fs.existsSync(dir)) return dir;
+        return null;
+    }
+
+    /**
+     * @param {String} dir
+     */
+    setLastOpDirParent(dir)
+    {
+        this.set(this.#LAST_OP_DIR_PARENT_FIELD, dir);
     }
 
     getCurrentUser()

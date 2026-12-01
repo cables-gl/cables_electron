@@ -44,7 +44,6 @@ class ElectronApp
     #listSerialPortsOnly = false;
     #lastDialogDir = null;
     #lastDialogProjectDir = null;
-    #lastOpDirParent = null;
 
     #defaultWindowBounds = {
         "width": 1920,
@@ -593,13 +592,14 @@ class ElectronApp
         };
         // use last op dir, otherwise patch folder
         let dialogPath = this._getDialogDefaultPath(null, false);
-        if (this.#lastOpDirParent && fs.existsSync(this.#lastOpDirParent)) dialogPath = this.#lastOpDirParent;
+        const lastOpDirParent = settings.getLastOpDirParent();
+        if (lastOpDirParent) dialogPath = lastOpDirParent;
         if (dialogPath) options.defaultPath = dialogPath;
         return dialog.showOpenDialog(this.editorWindow, options).then((result) =>
         {
             if (!result.canceled)
             {
-                this.#lastOpDirParent = path.dirname(result.filePaths[0]);
+                settings.setLastOpDirParent(path.dirname(result.filePaths[0]));
                 return result.filePaths[0];
             }
             else

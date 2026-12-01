@@ -460,6 +460,22 @@ class ProjectsUtil extends SharedProjectsUtil
 
     /**
      *
+     * @param {Project} project
+     * @returns {{opsDirs: String[], coreFile: String, libsDir: String, corelibsDir: String, assetLibraryDir: String}}
+     */
+    getBuildOptions(project)
+    {
+        return {
+            "opsDirs": this.getProjectOpDirs(project),
+            "coreFile": path.join(cables.getUiDistPath(), "js/cables.js"),
+            "libsDir": cables.getLibsPath(),
+            "corelibsDir": cables.getCoreLibsPath(),
+            "assetLibraryDir": cables.getAssetLibraryPath()
+        };
+    }
+
+    /**
+     *
      * @param {Object} project
      * @returns {String[]}
      */
