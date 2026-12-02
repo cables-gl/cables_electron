@@ -151,7 +151,7 @@
         ]
     },
     "dependencies": {
-        "@cables/builder": "file:../shared/builder",
+        "cables-shared-builder": "file:../shared/builder",
         "archiver": "5.3.1",
         "cables-shared-api": "file:../shared/api",
         "cables-shared-client": "file:../shared/client",

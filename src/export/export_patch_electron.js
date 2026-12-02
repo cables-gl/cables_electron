@@ -3,7 +3,7 @@ import path from "path";
 import { pipeline } from "stream/promises";
 import archiver from "archiver";
 import { app } from "electron";
-import { build } from "@cables/builder";
+import { build } from "cables-shared-builder";
 import cables from "../cables.js";
 import logger from "../utils/logger.js";
 import helper from "../utils/helper_util.js";
