@@ -89,17 +89,20 @@ class ProjectsUtil extends SharedProjectsUtil
 
         const projectDir = settings.getCurrentProjectDir();
 
+        const projectOpDir = projectDir ? path.join(projectDir, "ops") : null;
         const settingsDirs = settings.getOpDirs();
         settingsDirs.forEach((dir) =>
         {
-            opsDirs.push(dir);
+            if (dir === settings.PROJECT_OP_DIR)
+            {
+                if (projectOpDir) opsDirs.push(projectOpDir);
+            }
+            else
+            {
+                opsDirs.push(dir);
+            }
         });
-
-        if (projectDir)
-        {
-            const currentDir = path.join(projectDir, "ops");
-            opsDirs.push(currentDir);
-        }
+        if (projectOpDir && !opsDirs.includes(projectOpDir)) opsDirs.push(projectOpDir);
 
         if (addLocalCoreIfPackaged && !cables.isPackaged())
         {

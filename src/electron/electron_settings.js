@@ -36,6 +36,8 @@ class ElectronSettings
     #WINDOW_BOUNDS = "windowBounds";
     #WINDOW_ZOOM_FACTOR = "windowZoomFactor";
 
+    PROJECT_OP_DIR = "./ops";
+
     /** @type ElectronSettings */
     #opts = { "defaults": {} };
 
@@ -573,7 +575,11 @@ class ElectronSettings
      */
     getOpDirs()
     {
-        return this.get(this.#OP_DIRS_FIELD, []).filter((dir) => { return path.isAbsolute(dir) && !this.isFixedOpDir(dir); });
+        return this.get(this.#OP_DIRS_FIELD, []).filter((dir) =>
+        {
+            if (dir === this.PROJECT_OP_DIR) return true;
+            return path.isAbsolute(dir) && !this.isFixedOpDir(dir);
+        });
     }
 
     /**
@@ -626,9 +632,11 @@ class ElectronSettings
     reorderOpDirs(orderedOpDirs)
     {
         let dirs = [];
+        const projectDir = this.getCurrentProjectDir();
         orderedOpDirs.forEach((opDir) =>
         {
-            if (path.isAbsolute(opDir) && !this.isFixedOpDir(opDir)) dirs.push(opDir);
+            if (projectDir && opDir === path.join(projectDir, "ops")) dirs.push(this.PROJECT_OP_DIR);
+            else if (path.isAbsolute(opDir) && !this.isFixedOpDir(opDir)) dirs.push(opDir);
         });
 
         const storedDirs = this.getOpDirs();
@@ -651,7 +659,7 @@ class ElectronSettings
     {
         const projectDir = this.getCurrentProjectDir();
         if (projectDir) if (dir === path.join(projectDir, "ops")) return true;
-        if (dir === "./ops") return true;
+        if (dir === this.PROJECT_OP_DIR) return true;
         if (cables.isPackaged()) return false;
         if (dir === cables.getExtensionOpsPath()) return true;
         return dir === cables.getCoreOpsPath();
