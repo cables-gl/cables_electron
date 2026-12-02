@@ -99,7 +99,7 @@ export default class PatchExportElectron
                 "options": this.getBuildOptions(project)
             }, this._log);
 
-            const zip = archiver("zip", { "zlib": { "level": 9 } });
+            const zip = archiver("zip", { "zlib": { "level": 0 }, "forceLocalTime": true });
             zip.directory(buildDir, false);
             await Promise.all([pipeline(zip, fs.createWriteStream(zipFile)), zip.finalize()]);
 
