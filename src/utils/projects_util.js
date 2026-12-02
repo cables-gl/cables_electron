@@ -465,8 +465,12 @@ class ProjectsUtil extends SharedProjectsUtil
      */
     getBuildOptions(project)
     {
+        let opsDirs = this.getProjectOpDirs(project);
+        opsDirs.push(cables.getExtensionOpsPath());
+        opsDirs.push(cables.getCoreOpsPath());
+        opsDirs = helper.uniqueArray(opsDirs);
         return {
-            "opsDirs": this.getProjectOpDirs(project),
+            "opsDirs": opsDirs,
             "coreFile": path.join(cables.getUiDistPath(), "js/cables.js"),
             "libsDir": cables.getLibsPath(),
             "corelibsDir": cables.getCoreLibsPath(),
