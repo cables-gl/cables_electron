@@ -1676,7 +1676,7 @@ class ElectronApi
         let selectedDir = "";
         if (opName) selectedDir = opsUtil.getOpAbsolutePath(opName);
         const currentProject = settings.getCurrentProject();
-        const dirInfos = projectsUtil.getOpDirs(currentProject, true);
+        const dirInfos = projectsUtil.getOpDirs(currentProject, true).filter((dirInfo) => { return !(cables.isPackaged() && dirInfo.type === "dev"); });
 
         const opDirs = {};
         if (currentProject && currentProject.ops)
