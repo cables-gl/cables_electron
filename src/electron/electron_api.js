@@ -2517,13 +2517,7 @@ class ElectronApi
 
         availableNamespaces = availableNamespaces.filter((availableNamespace) => { return availableNamespace.startsWith(opsUtil.PREFIX_OPS); });
 
-        let suggestedNamespaces = [...availableNamespaces];
-        if (project)
-        {
-            suggestedNamespaces.unshift(opsUtil.getPatchOpsNamespaceForProject(project));
-        }
-        suggestedNamespaces.unshift("Your namespaces..");
-        suggestedNamespaces = suggestedNamespaces.map((suggestedNamespace) => { return opsUtil.getNamespace(suggestedNamespace, true); });
+        let suggestedNamespaces = availableNamespaces.map((suggestedNamespace) => { return opsUtil.getNamespace(suggestedNamespace, true); });
 
         // every namespace that has an op dir to create ops in, not only the top level
         const dirNamespaces = [];
@@ -2533,8 +2527,11 @@ class ElectronApi
             if (cables.isPackaged() && dirInfo.type === "dev") return;
             dirNamespaces.push(dirInfo.namespace + ".");
         });
-        suggestedNamespaces = suggestedNamespaces.concat(dirNamespaces.sort());
-        suggestedNamespaces = helper.uniqueArray(suggestedNamespaces);
+        suggestedNamespaces = suggestedNamespaces.concat(dirNamespaces);
+        suggestedNamespaces = suggestedNamespaces.filter((suggestedNamespace) => { return !opsUtil.isPatchOp(suggestedNamespace) && !opsUtil.isLocalOp(suggestedNamespace); });
+        suggestedNamespaces = helper.uniqueArray(suggestedNamespaces).sort((a, b) => { return a.localeCompare(b); });
+        suggestedNamespaces.unshift(opsUtil.PREFIX_LOCAL_OPS);
+        suggestedNamespaces.unshift("Your namespaces..");
 
         const result = {
             "namespaces": suggestedNamespaces,
