@@ -674,7 +674,13 @@ class ElectronSettings
     isFixedOpDir(dir)
     {
         const projectDir = this.getCurrentProjectDir();
-        if (projectDir) if (dir === path.join(projectDir, "ops")) return true;
+        if (projectDir)
+        {
+            const projectOpDir = path.join(projectDir, "ops");
+            if (dir === projectOpDir) return true;
+            if (path.dirname(dir) === path.resolve(projectOpDir, cables.TEAM_OPS_SUBDIR)) return true;
+            if (path.dirname(dir) === path.resolve(projectOpDir, cables.EXTENSION_OPS_SUBDIR)) return true;
+        }
         if (dir === this.PROJECT_OP_DIR) return true;
         if (cables.isPackaged() && path.dirname(dir) === path.resolve(cables.getBundledTeamOpsPath())) return true;
         if (cables.isPackaged()) return false;

@@ -5,7 +5,6 @@ import fs from "fs";
 import beautify from "js-beautify";
 import projectsUtil from "./projects_util.js";
 import filesUtil from "./files_util.js";
-import settings from "../electron/electron_settings.js";
 
 /**
  * @typedef OpCodeFormatResult
@@ -296,7 +295,7 @@ class OpsUtil extends SharedOpsUtil
             const oldSourceDir = this.getOpSourceDir(oldName);
             if (oldSourceDir !== targetDir)
             {
-                const newOpDir = path.join(this.getCollectionTargetDir(targetDir, newName), this.getOpTargetDir(newName, true), this.getOpFileName(newName));
+                const newOpDir = path.join(targetDir, this.getOpTargetDir(newName, true), this.getOpFileName(newName));
                 if (!fs.existsSync(newOpDir))
                 {
                     delete problems.target_exists;
@@ -365,67 +364,14 @@ class OpsUtil extends SharedOpsUtil
      * @param {String} oldOpDir
      * @param {String} oldName
      * @param {String} newName
-     * @param {String} [targetDir]
+     * @param {String} [targetDir] parent dir of the renamed op, follows the namespace of the new name if not given
      * @returns {String}
      */
     _getRenamedOpDir(oldOpDir, oldName, newName, targetDir = null)
     {
-        if (targetDir) return path.join(this.getCollectionTargetDir(targetDir, newName), this.getOpTargetDir(newName, true));
-        // renamed ops go next to their oldName, unless we rename core/extensions to teamops for example
-        // we then put them into the op dir hierarchy
-        const coreDir = path.join(this._cables.getCoreOpsPath(), "/");
-        const extDir = path.join(this._cables.getExtensionOpsPath(), "/");
-        if (!oldOpDir.startsWith(coreDir) && !oldOpDir.startsWith(extDir))
-        {
-            let parentDir = path.dirname(path.normalize(oldOpDir));
-            // never write to other collection dir
-            const oldCollection = this.getCollectionName(oldName);
-            if (path.basename(parentDir) === oldCollection && oldCollection !== this.getCollectionName(newName)) parentDir = path.dirname(parentDir);
-            return path.join(this.getCollectionTargetDir(parentDir, newName), newName, "/");
-        }
-        if (this.isCoreOp(newName) && oldOpDir.startsWith(coreDir)) return oldOpDir.replace(oldName, newName);
-        if (this.isExtensionOp(newName)) return path.join(extDir, this.getCollectionName(newName), newName, "/");
-
-        const opDirs = projectsUtil.getProjectOpDirs(settings.getCurrentProject(), false, false);
-        if (opDirs.length === 0) return oldOpDir.replace(oldName, newName);
-        return path.join(this.getCollectionTargetDir(opDirs[0], newName), newName, "/");
-    }
-
-    /**
-     * find if we are working with cables team/ or extensions/
-     *
-     * @param {String} dir
-     * @param {String} opName
-     * @returns {String}
-     */
-    getCollectionTargetDir(dir, opName)
-    {
-        if (!dir || !opName) return dir;
-        if (!this.isExtensionOp(opName) && !this.isTeamOp(opName) && !this.isUserOp(opName) && !this.isPatchOp(opName)) return dir;
-        const collectionName = this.getCollectionName(opName);
-        if (path.basename(path.normalize(dir)) === collectionName) return dir;
-        if (path.normalize(dir) === path.normalize(this._cables.getExtensionOpsPath()) || this._hasCollectionDirs(dir)) return path.join(dir, collectionName);
-        return dir;
-    }
-
-    /**
-     * @param {String} dir
-     * @returns {Boolean}
-     */
-    _hasCollectionDirs(dir)
-    {
-        let entries = [];
-        try
-        {
-            entries = fs.readdirSync(dir, { "withFileTypes": true });
-        }
-        catch (e) {}
-        return entries.some((entry) =>
-        {
-            if (!entry.isDirectory()) return false;
-            if (!this.isExtension(entry.name) && !this.isTeamNamespace(entry.name) && !this.isUserOp(entry.name) && !this.isPatchOp(entry.name)) return false;
-            return this.getCollectionName(entry.name) === entry.name;
-        });
+        if (!targetDir) targetDir = projectsUtil.getOpTargetDir(newName, oldName, true).dir;
+        if (!targetDir) return oldOpDir.replace(oldName, newName);
+        return path.join(targetDir, this.getOpTargetDir(newName, true));
     }
 
     renameToCoreOp(oldName, newName, currentUser, cb = null, targetDir = null)

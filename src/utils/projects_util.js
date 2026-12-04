@@ -21,6 +21,8 @@ class ProjectsUtil extends SharedProjectsUtil
         this.CABLES_PROJECT_FILE_EXTENSION = "cables";
 
         this.CACHE_CHECK_INTERVAL = 2000;
+        this.TARGET_ERROR_SAVE_PATCH = "SAVE_PATCH";
+        this.TARGET_ERROR_NO_OP_DIR = "NO_OP_DIR";
 
         this._dirInfos = null;
         this._projectOpDocs = null;
@@ -103,6 +105,13 @@ class ProjectsUtil extends SharedProjectsUtil
             }
         });
         if (projectOpDir && !opsDirs.includes(projectOpDir)) opsDirs.push(projectOpDir);
+        if (projectOpDir)
+        {
+            // exported patches have their team and extension ops in namespace dirs, these are op dirs of their own
+            let patchNamespaceDirs = this.getNamespaceOpDirs(path.resolve(projectOpDir, cables.TEAM_OPS_SUBDIR));
+            patchNamespaceDirs = patchNamespaceDirs.concat(this.getNamespaceOpDirs(path.resolve(projectOpDir, cables.EXTENSION_OPS_SUBDIR)));
+            opsDirs.splice(opsDirs.indexOf(projectOpDir) + 1, 0, ...patchNamespaceDirs);
+        }
         if (cables.isPackaged()) opsDirs = opsDirs.concat(this.getNamespaceOpDirs(cables.getBundledTeamOpsPath()));
 
         if (addLocalCoreIfPackaged && !cables.isPackaged())
@@ -240,6 +249,8 @@ class ProjectsUtil extends SharedProjectsUtil
         {
             let type = "user";
             if (dir === projectDir) type = "patch";
+            if (projectDir && path.dirname(dir) === path.resolve(projectDir, cables.TEAM_OPS_SUBDIR)) type = "exportnamespace";
+            if (projectDir && path.dirname(dir) === path.resolve(projectDir, cables.EXTENSION_OPS_SUBDIR)) type = "exportnamespace";
             if (path.dirname(dir) === extDir) type = "dev";
             if (cables.isPackaged() && path.dirname(dir) === teamDir) type = "dev";
             if (dir === coreDir) type = "dev";
@@ -253,15 +264,17 @@ class ProjectsUtil extends SharedProjectsUtil
             if (dirName.startsWith(opsUtil.PREFIX_OPS) && !fs.existsSync(path.join(dir, dirName + ".js"))) dirInfo.namespace = dirName;
             if (includeOps)
             {
+                const nestedDirs = dirs.filter((otherDir) => { return otherDir !== dir && path.join(otherDir, path.sep).startsWith(path.join(dir, path.sep)); });
                 const opJsons = helper.getFileNamesRecursive(dir, ".json");
                 const opLocations = {};
                 const opNames = [];
                 opJsons.forEach((jsonLocation) =>
                 {
                     const jsonName = path.basename(jsonLocation, ".json");
+                    const opLocation = path.dirname(path.join(dir, jsonLocation));
+                    if (nestedDirs.some((nestedDir) => { return path.join(opLocation, path.sep).startsWith(path.join(nestedDir, path.sep)); })) return;
                     if (opsUtil.isOpNameValid(jsonName) && !opLocations.hasOwnProperty(jsonName))
                     {
-                        const opLocation = path.dirname(path.join(dir, jsonLocation));
                         opLocations[jsonName] = opLocation;
                         if (fs.existsSync(path.join(opLocation, opsUtil.getOpFileName(jsonName)))) opNames.push(jsonName);
                     }
@@ -274,6 +287,71 @@ class ProjectsUtil extends SharedProjectsUtil
             dirInfos.push(dirInfo);
         });
         return dirInfos;
+    }
+
+    /**
+     * the namespace of an op decides where it is created, cloned or renamed to
+     *
+     * @param {String} opName
+     * @param {String} [oldName] source op of clones and renames
+     * @param {Boolean} [isRename]
+     * @returns {{dir?: String, error?: String, text?: String}}
+     */
+    getOpTargetDir(opName, oldName = null, isRename = false)
+    {
+        const currentProjectDir = settings.getCurrentProjectDir();
+        const coreDir = path.resolve(cables.getCoreOpsPath());
+
+        // never base/, and nothing that is inside the asar of the packaged version
+        const dirInfos = this.getOpDirs(settings.getCurrentProject()).filter((dirInfo) =>
+        {
+            if (path.resolve(dirInfo.dir) === coreDir) return false;
+            return !(cables.isPackaged() && dirInfo.type === "dev");
+        });
+        const plainDirs = dirInfos.filter((dirInfo) => { return !dirInfo.namespace; });
+
+        if (opsUtil.isLocalOp(opName) || opsUtil.isPatchOp(opName))
+        {
+            if (currentProjectDir) return { "dir": path.join(currentProjectDir, "ops") };
+            const userDir = plainDirs.find((dirInfo) => { return dirInfo.type === "user"; });
+            if (userDir) return { "dir": userDir.dir };
+            return { "error": this.TARGET_ERROR_SAVE_PATCH, "text": "The patch has to be saved first, local and patch ops are stored next to it." };
+        }
+
+        const isNewVersion = oldName && opsUtil.getOpNameWithoutVersion(oldName) === opsUtil.getOpNameWithoutVersion(opName);
+        let oldOpDir = null;
+        if (oldName && (isRename || isNewVersion)) oldOpDir = opsUtil.getOpSourceDir(oldName);
+        if (oldOpDir) oldOpDir = path.resolve(oldOpDir);
+
+        // renames and new versions of core ops stay in base/, only in the dev version
+        if (oldOpDir && !cables.isPackaged() && opsUtil.isCoreOp(opName) && oldOpDir.startsWith(path.join(coreDir, path.sep)))
+        {
+            return { "dir": path.dirname(oldOpDir) };
+        }
+
+        let namespaceDir = null;
+        dirInfos.forEach((dirInfo) =>
+        {
+            if (!dirInfo.namespace || !opName.startsWith(dirInfo.namespace + ".")) return;
+            if (!namespaceDir || dirInfo.namespace.length > namespaceDir.namespace.length) namespaceDir = dirInfo;
+        });
+        if (namespaceDir) return { "dir": namespaceDir.dir };
+
+        // renames and new versions of ops in a dir without namespace stay where they are
+        if (oldOpDir)
+        {
+            let oldDir = null;
+            dirInfos.forEach((dirInfo) =>
+            {
+                if (!path.join(oldOpDir, path.sep).startsWith(path.join(dirInfo.dir, path.sep))) return;
+                if (!oldDir || dirInfo.dir.length > oldDir.dir.length) oldDir = dirInfo;
+            });
+            if (oldDir && !oldDir.namespace) return { "dir": path.dirname(oldOpDir) };
+        }
+
+        if (plainDirs.length > 0) return { "dir": plainDirs[0].dir };
+        if (!currentProjectDir) return { "error": this.TARGET_ERROR_SAVE_PATCH, "text": "The patch has to be saved first, or add an op directory via 'Manage Op Directories'." };
+        return { "error": this.TARGET_ERROR_NO_OP_DIR, "text": "No op directory available for this op, add one via 'Manage Op Directories'." };
     }
 
     getAbsoluteOpDirFromHierarchy(opName)
@@ -408,10 +486,13 @@ class ProjectsUtil extends SharedProjectsUtil
                 {
                     try
                     {
+                        const nestedDirs = opDirs.filter((otherDir) => { return otherDir !== opDir && path.join(otherDir, path.sep).startsWith(path.join(opDir, path.sep)); });
                         const opJsons = helper.getFilesRecursive(opDir, ".json");
                         for (let jsonPath in opJsons)
                         {
                             const opName = path.basename(jsonPath, ".json");
+                            const opLocation = path.join(opDir, path.dirname(jsonPath), path.sep);
+                            if (nestedDirs.some((nestedDir) => { return opLocation.startsWith(path.join(nestedDir, path.sep)); })) continue;
                             if (opsUtil.isOpNameValid(opName))
                             {
                                 if (ops.hasOwnProperty(opName))

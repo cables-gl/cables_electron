@@ -275,7 +275,7 @@ export default class ElectronEditor
         this._talkerTopics[TalkerAPI.CMD_CHECK_OP_NAME] = {};
         this._talkerTopics[TalkerAPI.CMD_GET_RECENT_PATCHES] = {};
         this._talkerTopics[TalkerAPI.CMD_GET_PATCHLIST_PATCHES] = {};
-        this._talkerTopics[TalkerAPI.CMD_CREATE_OP] = { "needsProjectFile": true };
+        this._talkerTopics[TalkerAPI.CMD_CREATE_OP] = {};
         this._talkerTopics[TalkerAPI.CMD_UPDATE_OP] = {};
         this._talkerTopics[TalkerAPI.CMD_CLONE_OP] = {};
         this._talkerTopics[TalkerAPI.CMD_SAVE_OP_LAYOUT] = {};

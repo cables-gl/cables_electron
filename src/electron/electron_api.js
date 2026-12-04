@@ -205,37 +205,35 @@ class ElectronApi
         return this.success("OK", result, true);
     }
 
+    /**
+     *
+     * @param {String} newName
+     * @param {Object} [patchData]
+     * @returns {Promise<Boolean>}
+     */
+    async _saveNewProjectFile(newName, patchData = null)
+    {
+        const currentProjectDir = settings.getCurrentProjectDir();
+        if (currentProjectDir) newName = path.join(currentProjectDir, newName);
+        const newProjectFile = await electronApp.saveProjectFileDialog(newName);
+        if (!newProjectFile) return false;
+        projectsUtil.writeProjectToFile(newProjectFile, settings.getCurrentProject(), patchData);
+        this.loadProject(newProjectFile);
+        return true;
+    }
+
     async talkerMessage(cmd, data, topicConfig = {})
     {
         let response = null;
         if (!cmd) return this.error("UNKNOWN_COMMAND", null, "warn");
         if (typeof this[cmd] === "function")
         {
-            if (topicConfig.needsProjectFile)
+            if (topicConfig.needsProjectFile && !settings.getCurrentProjectFile())
             {
-                const projectFile = settings.getCurrentProjectFile();
-                if (!projectFile)
-                {
-                    let newName = data ? data.name : projectsUtil.getNewProjectName();
-                    const currentProjectDir = settings.getCurrentProjectDir();
-                    if (currentProjectDir) newName = path.join(currentProjectDir, newName);
-                    const newProjectFile = await electronApp.saveProjectFileDialog(newName);
-                    if (newProjectFile)
-                    {
-                        let patchData = null;
-                        let currentProject = settings.getCurrentProject();
-                        if (cmd === "savePatch" && data)
-                        {
-                            patchData = data;
-                        }
-                        projectsUtil.writeProjectToFile(newProjectFile, currentProject, patchData);
-                        this.loadProject(newProjectFile);
-                    }
-                    else
-                    {
-                        return this.error("CANCELLED", "no patch selected", "info");
-                    }
-                }
+                const newName = data && data.name ? data.name : projectsUtil.getNewProjectName();
+                const patchData = cmd === "savePatch" && data ? data : null;
+                const saved = await this._saveNewProjectFile(newName, patchData);
+                if (!saved) return this.error("CANCELLED", "no patch selected", "info");
             }
             return this[cmd](data);
         }
@@ -1095,7 +1093,7 @@ class ElectronApi
         const currentUser = settings.getCurrentUser();
         const project = settings.getCurrentProject();
         const fromRename = data.rename;
-        const result = this._getFullRenameResponse(opDocs, newName, sourceName, currentUser, project, true, fromRename, data.opTargetDir);
+        const result = this._getFullRenameResponse(opDocs, newName, sourceName, currentUser, project, true, fromRename);
         result.checkedName = newName;
         return this.success("OK", result, true);
     }
@@ -1151,19 +1149,16 @@ class ElectronApi
             "libs": data.libs,
             "coreLibs": data.coreLibs
         };
-        let targetDir = data.opTargetDir;
-        if (!targetDir) targetDir = cables.getProjectOpsPath(true);
-        if (!targetDir)
+        let target = projectsUtil.getOpTargetDir(opName);
+        if (target.error === projectsUtil.TARGET_ERROR_SAVE_PATCH)
         {
-            const projectOpDirs = projectsUtil.getOpDirs(settings.getCurrentProject());
-            if (projectOpDirs && projectOpDirs.length > 0)
-            {
-                targetDir = projectOpDirs[0].dir;
-            }
+            const saved = await this._saveNewProjectFile(projectsUtil.getNewProjectName());
+            if (!saved) return this.error("CANCELLED", null, "info");
+            target = projectsUtil.getOpTargetDir(opName);
         }
-        targetDir = opsUtil.getCollectionTargetDir(targetDir, opName);
+        if (target.error) return this.error(target.text, { "msg": target.text }, "warn");
         const license = settings.getUserSetting("opLicense", "MIT");
-        const result = opsUtil.createOp(opName, currentUser, data.code, opDocDefaults, data.attachments, targetDir, license);
+        const result = opsUtil.createOp(opName, currentUser, data.code, opDocDefaults, data.attachments, target.dir, license);
         filesUtil.registerOpChangeListeners([opName]);
         projectsUtil.invalidateProjectCaches();
 
@@ -1212,30 +1207,20 @@ class ElectronApi
         }
     }
 
-    opClone(data)
+    async opClone(data)
     {
         const newName = data.name;
         const oldName = opsUtil.getOpNameById(data.opname) || data.opname;
         const currentUser = settings.getCurrentUser();
-        let targetDir = data.opTargetDir;
-        if (!targetDir && opsUtil.getOpNameWithoutVersion(oldName) === opsUtil.getOpNameWithoutVersion(newName))
+        let target = projectsUtil.getOpTargetDir(newName, oldName);
+        if (target.error === projectsUtil.TARGET_ERROR_SAVE_PATCH)
         {
-            // new version: put the new op next to the old one, if that is in one of the op dirs
-            const oldOpDir = opsUtil.getOpSourceDir(oldName);
-            const opDirs = projectsUtil.getProjectOpDirs(settings.getCurrentProject());
-            if (oldOpDir && opDirs.some((opDir) => { return oldOpDir.startsWith(path.join(opDir, "/")); })) targetDir = path.dirname(oldOpDir);
+            const saved = await this._saveNewProjectFile(projectsUtil.getNewProjectName());
+            if (!saved) return this.error("CANCELLED", null, "info");
+            target = projectsUtil.getOpTargetDir(newName, oldName);
         }
-        if (!targetDir)
-        {
-            // other clones and versions of ops that are not writable go to the first op dir
-            const projectOpDirs = projectsUtil.getOpDirs(settings.getCurrentProject());
-            if (projectOpDirs && projectOpDirs.length > 0)
-            {
-                targetDir = projectOpDirs[0].dir;
-            }
-        }
-        targetDir = opsUtil.getCollectionTargetDir(targetDir, newName);
-        const cloned = opsUtil.cloneOp(oldName, newName, currentUser, targetDir);
+        if (target.error) return this.error(target.text, { "msg": target.text }, "warn");
+        const cloned = opsUtil.cloneOp(oldName, newName, currentUser, target.dir);
         projectsUtil.invalidateProjectCaches();
         return this.success("OK", cloned, true);
     }
@@ -1247,7 +1232,7 @@ class ElectronApi
      * @param {String} data.newName newName
      * @returns
      */
-    opRename(data)
+    async opRename(data)
     {
         projectsUtil.invalidateProjectCaches();
 
@@ -1255,12 +1240,23 @@ class ElectronApi
         const newName = data.newName;
         const oldName = opsUtil.getOpNameById(oldId);
 
+        // an explicit target when moving an op, everything else follows the namespace
+        let targetDir = data.opTargetDir;
+        let needsSave = false;
+        if (!targetDir)
+        {
+            const target = projectsUtil.getOpTargetDir(newName, oldName, true);
+            needsSave = target.error === projectsUtil.TARGET_ERROR_SAVE_PATCH;
+            if (target.error && !needsSave) return this.error(target.text, { "msg": target.text }, "warn");
+            targetDir = target.dir;
+        }
+
         const currentUser = settings.getCurrentUser();
         const currentProject = settings.getCurrentProject();
         let opNamespace = opsUtil.getNamespace(newName);
 
         const opDocs = doc.getOpDocs(false, false);
-        const renameResults = this._getFullRenameResponse(opDocs, newName, oldName, currentUser, currentProject, opsUtil.isPrivateOp(newName), true, data.opTargetDir);
+        const renameResults = this._getFullRenameResponse(opDocs, newName, oldName, currentUser, currentProject, opsUtil.isPrivateOp(newName), true, targetDir);
         if (!oldName)
         {
             renameResults.problems.push("No name for source op given.");
@@ -1286,6 +1282,16 @@ class ElectronApi
             return this.error("PROBLEMS", result, "info");
         }
 
+        // only ask to save the patch when the rename is possible
+        if (needsSave)
+        {
+            const saved = await this._saveNewProjectFile(projectsUtil.getNewProjectName());
+            if (!saved) return this.error("CANCELLED", null, "info");
+            const target = projectsUtil.getOpTargetDir(newName, oldName, true);
+            if (target.error) return this.error(target.text, { "msg": target.text }, "warn");
+            targetDir = target.dir;
+        }
+
         const start = Date.now();
 
         result.user = currentUser;
@@ -1295,23 +1301,23 @@ class ElectronApi
         let renameSuccess = false;
         if (opsUtil.isUserOp(newName))
         {
-            renameSuccess = opsUtil.renameToUserOp(oldName, newName, currentUser, null, data.opTargetDir);
+            renameSuccess = opsUtil.renameToUserOp(oldName, newName, currentUser, null, targetDir);
         }
         else if (opsUtil.isTeamOp(newName))
         {
-            renameSuccess = opsUtil.renameToTeamOp(oldName, newName, currentUser, null, data.opTargetDir);
+            renameSuccess = opsUtil.renameToTeamOp(oldName, newName, currentUser, null, targetDir);
         }
         else if (opsUtil.isExtensionOp(newName))
         {
-            renameSuccess = opsUtil.renameToExtensionOp(oldName, newName, currentUser, null, data.opTargetDir);
+            renameSuccess = opsUtil.renameToExtensionOp(oldName, newName, currentUser, null, targetDir);
         }
         else if (opsUtil.isPatchOp(newName))
         {
-            renameSuccess = opsUtil.renameToPatchOp(oldName, newName, currentUser, true, false, null, data.opTargetDir);
+            renameSuccess = opsUtil.renameToPatchOp(oldName, newName, currentUser, true, false, null, targetDir);
         }
         else
         {
-            renameSuccess = opsUtil.renameToCoreOp(oldName, newName, currentUser, null, data.opTargetDir);
+            renameSuccess = opsUtil.renameToCoreOp(oldName, newName, currentUser, null, targetDir);
         }
 
         projectsUtil.invalidateProjectCaches();
@@ -1733,16 +1739,15 @@ class ElectronApi
                     const opJsFile = path.join(opDir, entry.name, entry.name + ".js");
                     if (fs.existsSync(opJsFile)) {
                         hasOps = true;
-                        break;
                     }
                     else if (entry.name.startsWith(opsUtil.PREFIX_OPS)) {
                         namespaceDirs.push(path.join(opDir, entry.name));
                     }
                 }
 
-                let newDirs = [opDir];
-                if (!hasOps && namespaceDirs.length > 0) newDirs = namespaceDirs.sort().reverse();
-                newDirs.forEach((dir) => {
+                let newDirs = namespaceDirs.sort();
+                if (hasOps || newDirs.length === 0) newDirs.unshift(opDir);
+                newDirs.reverse().forEach((dir) => {
                     settings.addOpDir(dir, true);
                 });
 
@@ -2490,7 +2495,17 @@ class ElectronApi
 
         if (project)
         {
-            const projectOpDocs = projectsUtil.getOpDocsInProjectDirs(project);
+            // no namespaces of ops that are shipped with the app
+            const teamDir = path.join(path.resolve(cables.getBundledTeamOpsPath()), path.sep);
+            const extDir = path.join(path.resolve(cables.getExtensionOpsPath()), path.sep);
+            const projectOpDocs = projectsUtil.getOpDocsInProjectDirs(project).filter((opDoc) =>
+            {
+                const opDir = opsUtil.getOpSourceDir(opDoc.name);
+                if (!opDir) return true;
+                const absoluteOpDir = path.join(path.resolve(opDir), path.sep);
+                if (cables.isPackaged() && absoluteOpDir.startsWith(teamDir)) return false;
+                return !absoluteOpDir.startsWith(extDir);
+            });
             availableNamespaces = projectOpDocs.map((opDoc) => { return opsUtil.getNamespace(opDoc.name, true); });
         }
 
@@ -2509,6 +2524,16 @@ class ElectronApi
         }
         suggestedNamespaces.unshift("Your namespaces..");
         suggestedNamespaces = suggestedNamespaces.map((suggestedNamespace) => { return opsUtil.getNamespace(suggestedNamespace, true); });
+
+        // every namespace that has an op dir to create ops in, not only the top level
+        const dirNamespaces = [];
+        projectsUtil.getOpDirs(project).forEach((dirInfo) =>
+        {
+            if (!dirInfo.namespace) return;
+            if (cables.isPackaged() && dirInfo.type === "dev") return;
+            dirNamespaces.push(dirInfo.namespace + ".");
+        });
+        suggestedNamespaces = suggestedNamespaces.concat(dirNamespaces.sort());
         suggestedNamespaces = helper.uniqueArray(suggestedNamespaces);
 
         const result = {
@@ -2524,14 +2549,21 @@ class ElectronApi
             return result;
         }
 
-        if (fromRename && !targetDir) targetDir = opsUtil.getOpSourceDir(oldName);
-        const problems = opsUtil.getOpRenameProblems(newName, oldName, currentUser, [], null, null, [], true, targetDir);
         const hints = {};
+        if (!targetDir)
+        {
+            const target = projectsUtil.getOpTargetDir(newName, oldName, fromRename);
+            if (target.error === projectsUtil.TARGET_ERROR_SAVE_PATCH) hints.target_dir = target.text;
+            else if (target.error) result.problems.push(target.text);
+            targetDir = target.dir;
+        }
+        if (targetDir) hints.target_dir = (fromRename ? "Op will be in " : "New op will be created in:<br/> ") + targetDir;
+        const problems = opsUtil.getOpRenameProblems(newName, oldName, currentUser, [], null, null, [], true, targetDir);
         const consequences = opsUtil.getOpRenameConsequences(newName, oldName, targetDir);
 
         const newNamespace = opsUtil.getNamespace(newName);
         const existingNamespace = opsUtil.namespaceExists(newNamespace, opDocs);
-        if (!existingNamespace && !opsUtil.isPatchOp(newNamespace))
+        if (!existingNamespace && !dirNamespaces.includes(newNamespace) && !opsUtil.isPatchOp(newNamespace))
         {
             hints.new_namespace = "New op will create a new namespace " + newNamespace;
         }
@@ -2585,7 +2617,7 @@ class ElectronApi
             }
         }
 
-        result.problems = Object.values(problems);
+        result.problems = result.problems.concat(Object.values(problems));
         result.hints = Object.values(hints);
         result.consequences = Object.values(consequences);
         if (nextVersion) result.nextVersion = nextVersion;
