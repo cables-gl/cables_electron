@@ -661,7 +661,7 @@ class ElectronSettings
         if (projectDir) if (dir === path.join(projectDir, "ops")) return true;
         if (dir === this.PROJECT_OP_DIR) return true;
         if (cables.isPackaged()) return false;
-        if (dir === cables.getExtensionOpsPath()) return true;
+        if (path.dirname(dir) === path.resolve(cables.getExtensionOpsPath())) return true;
         return dir === cables.getCoreOpsPath();
     }
 }

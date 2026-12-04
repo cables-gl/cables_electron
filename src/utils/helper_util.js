@@ -79,8 +79,8 @@ class HelperUtil extends SharedHelperUtil
         let text = "Could not find op with id " + opIdentifier;
         if (historyEntry && historyEntry.name) text = "Could not find op " + historyEntry.name + " (id " + opIdentifier + ")";
         const errorVars = {
+            "name": historyEntry?.name,
             "text": text,
-            "footer": "Try adding other directories via 'Manage Op Directories'.",
             "hideEnvButton": true
         };
         return errorVars;

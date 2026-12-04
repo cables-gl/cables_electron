@@ -538,7 +538,6 @@ class ElectronApi
 
     async getOpDocsAll()
     {
-        const currentUser = settings.getCurrentUser();
         const currentProject = settings.getCurrentProject();
         // the editor keeps these until the next reload
         doc.validateOpCaches(true);
@@ -546,7 +545,8 @@ class ElectronApi
         // ops in core and project dirs can be versions of each other, get the version info from all of them
         const projectDirDocs = projectsUtil.getOpDocsInProjectDirs(currentProject);
         const versionedDocs = doc.makeReadable(doc.getOpDocs().concat(projectDirDocs));
-        const standaloneDocs = doc.makeReadable(doc.getCollectionOpDocs("Ops.Extension.Standalone", currentUser));
+        // const standaloneDocs = doc.makeReadable(doc.getCollectionOpDocs("Ops.Extension.Standalone", currentUser));
+        let standaloneDocs = [];
         let cleanDocs = opsUtil.addVersionInfoToOps(versionedDocs.concat(standaloneDocs), true);
         cleanDocs = cleanDocs.filter((opDoc) => { return standaloneDocs.includes(opDoc) || (!opDoc.oldVersion && !opsUtil.isDeprecated(opDoc.name)); });
 
@@ -1724,14 +1724,35 @@ class ElectronApi
         {
             try
             {
-                settings.addOpDir(opDir, true);
+                let hasOps = false;
+                const namespaceDirs = [];
+                const files = fs.readdirSync(opDir, { "withFileTypes": true });
+                for (let i = 0; i < files.length; i++) {
+                    const entry = files[i];
+                    if (!entry.isDirectory()) continue;
+                    const opJsFile = path.join(opDir, entry.name, entry.name + ".js");
+                    if (fs.existsSync(opJsFile)) {
+                        hasOps = true;
+                        break;
+                    }
+                    else if (entry.name.startsWith(opsUtil.PREFIX_OPS)) {
+                        namespaceDirs.push(path.join(opDir, entry.name));
+                    }
+                }
+
+                let newDirs = [opDir];
+                if (!hasOps && namespaceDirs.length > 0) newDirs = namespaceDirs.sort().reverse();
+                newDirs.forEach((dir) => {
+                    settings.addOpDir(dir, true);
+                });
+
                 const currentProject = settings.getCurrentProject();
                 const opDirs = projectsUtil.getProjectOpDirs(currentProject);
                 opDirs.forEach((dir) =>
                 {
                     response.push({
                         "path": dir,
-                        "new": dir === opDir
+                        "new": newDirs.includes(dir)
                     });
                 });
             }

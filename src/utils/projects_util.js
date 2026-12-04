@@ -106,12 +106,33 @@ class ProjectsUtil extends SharedProjectsUtil
 
         if (addLocalCoreIfPackaged && !cables.isPackaged())
         {
-            opsDirs.push(cables.getExtensionOpsPath());
+            opsDirs = opsDirs.concat(this.getExtensionOpDirs());
             opsDirs.push(cables.getCoreOpsPath());
         }
         opsDirs = helper.uniqueArray(opsDirs);
         if (reverse) return opsDirs.reverse();
         return opsDirs;
+    }
+
+    /**
+     *
+     * @returns {String[]}
+     */
+    getExtensionOpDirs()
+    {
+        const extDir = cables.getExtensionOpsPath();
+        let entries = [];
+        try
+        {
+            entries = fs.readdirSync(extDir, { "withFileTypes": true });
+        }
+        catch (e) {}
+        const dirs = [];
+        entries.forEach((entry) =>
+        {
+            if (entry.isDirectory() && entry.name.startsWith(opsUtil.PREFIX_OPS)) dirs.push(path.join(extDir, entry.name));
+        });
+        return dirs.sort();
     }
 
     getProjectFileName(project)
@@ -210,14 +231,14 @@ class ProjectsUtil extends SharedProjectsUtil
         // unsaved patches have no project dir
         const currentProjectDir = settings.getCurrentProjectDir();
         const projectDir = currentProjectDir ? path.join(currentProjectDir, "ops") : null;
-        const extDir = cables.getExtensionOpsPath();
+        const extDir = path.resolve(cables.getExtensionOpsPath());
         const coreDir = cables.getCoreOpsPath();
 
         dirs.forEach((dir) =>
         {
             let type = "user";
             if (dir === projectDir) type = "patch";
-            if (dir === extDir) type = "dev";
+            if (path.dirname(dir) === extDir) type = "dev";
             if (dir === coreDir) type = "dev";
 
             const dirInfo = {
@@ -225,6 +246,8 @@ class ProjectsUtil extends SharedProjectsUtil
                 "removable": !settings.isFixedOpDir(dir),
                 "type": type
             };
+            const dirName = path.basename(dir);
+            if (dirName.startsWith(opsUtil.PREFIX_OPS) && !fs.existsSync(path.join(dir, dirName + ".js"))) dirInfo.namespace = dirName;
             if (includeOps)
             {
                 const opJsons = helper.getFileNamesRecursive(dir, ".json");
@@ -469,7 +492,7 @@ class ProjectsUtil extends SharedProjectsUtil
     getBuildOptions(project)
     {
         let opsDirs = this.getProjectOpDirs(project);
-        opsDirs.push(cables.getExtensionOpsPath());
+        opsDirs = opsDirs.concat(this.getExtensionOpDirs());
         opsDirs.push(cables.getCoreOpsPath());
         opsDirs = helper.uniqueArray(opsDirs);
         return {
