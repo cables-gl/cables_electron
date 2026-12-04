@@ -20,7 +20,15 @@
         "js": "../dist/public/js/"
     },
     "externalOps": [
-        { "repo": "pandrr/cables-mcp", "ref": "main" }
+        {
+            "repo": "undev-studio/cables_teamops",
+            "ref": "main",
+            "ops": [
+                "Ops.Team.GaussianSplat",
+                "Ops.Team.WebLLM",
+                "Ops.Team.Lasers"
+            ]
+        }
     ],
     "logger": {
         "level": "info"

@@ -306,6 +306,7 @@ export default class ElectronEditor
         this._talkerTopics[TalkerAPI.CMD_ELECTRON_COLLECT_OPS] = { "needsProjectFile": true };
         this._talkerTopics[TalkerAPI.CMD_ELECTRON_SAVE_OPDIRS_ORDER] = {};
         this._talkerTopics[TalkerAPI.CMD_ELECTRON_REMOVE_OPDIR] = {};
+        this._talkerTopics[TalkerAPI.CMD_ELECTRON_REMOVE_USER_OPDIRS] = {};
         this._talkerTopics[TalkerAPI.CMD_ELECTRON_EXPORT_PATCH] = { "needsProjectFile": true };
         this._talkerTopics[TalkerAPI.CMD_ELECTRON_EXPORT_PATCH_HTML] = { "needsProjectFile": true };
         this._talkerTopics[TalkerAPI.CMD_ELECTRON_UPLOAD_PATCH] = { "needsProjectFile": true };

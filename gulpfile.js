@@ -216,10 +216,23 @@ function _additional_ops_copy(done)
             return;
         }
         const wantedOps = repo.ops || [];
-        fs.readdirSync(source).forEach((name) =>
+        // op dirs can be on the top level or inside (nested) namespace dirs
+        const opDirs = [];
+        const findOpDirs = (dir) =>
         {
-            if (!name.startsWith("Ops.") || !fs.statSync(path.join(source, name)).isDirectory()) return;
-            if (wantedOps.length > 0 && !wantedOps.some((wanted) => { return wanted.endsWith(".") ? name.startsWith(wanted) : name === wanted; })) return;
+            fs.readdirSync(dir).forEach((dirName) =>
+            {
+                const subDir = path.join(dir, dirName);
+                if (!dirName.startsWith("Ops.") || !fs.statSync(subDir).isDirectory()) return;
+                if (fs.existsSync(path.join(subDir, dirName + ".js"))) opDirs.push(subDir);
+                else findOpDirs(subDir);
+            });
+        };
+        findOpDirs(source);
+        opDirs.forEach((opDir) =>
+        {
+            const name = path.basename(opDir);
+            if (wantedOps.length > 0 && !wantedOps.some((wanted) => { return wanted.endsWith(".") ? name.startsWith(wanted) : name === wanted || name.startsWith(wanted + "."); })) return;
             // copy ops into proper places
             let target = path.join(opsPath, "base", name);
             if (name.startsWith("Ops.Extension."))
@@ -227,8 +240,13 @@ function _additional_ops_copy(done)
                 const extension = name.split(".").slice(0, 3).join(".");
                 target = path.join(opsPath, "extensions", extension, name);
             }
+            if (name.startsWith("Ops.Team."))
+            {
+                const extension = name.split(".").slice(0, 3).join(".");
+                target = path.join(opsPath, "teams", extension, name);
+            }
             logger.info("Copying", name, "from", repo.repo, "to", target);
-            fs.cpSync(path.join(source, name), target, { "recursive": true, "filter": (src) => { return path.basename(src) !== "node_modules"; } });
+            fs.cpSync(opDir, target, { "recursive": true, "filter": (src) => { return path.basename(src) !== "node_modules"; } });
         });
     });
     done();

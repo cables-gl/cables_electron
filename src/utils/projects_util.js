@@ -103,10 +103,11 @@ class ProjectsUtil extends SharedProjectsUtil
             }
         });
         if (projectOpDir && !opsDirs.includes(projectOpDir)) opsDirs.push(projectOpDir);
+        if (cables.isPackaged()) opsDirs = opsDirs.concat(this.getNamespaceOpDirs(cables.getBundledTeamOpsPath()));
 
         if (addLocalCoreIfPackaged && !cables.isPackaged())
         {
-            opsDirs = opsDirs.concat(this.getExtensionOpDirs());
+            opsDirs = opsDirs.concat(this.getNamespaceOpDirs(cables.getExtensionOpsPath()));
             opsDirs.push(cables.getCoreOpsPath());
         }
         opsDirs = helper.uniqueArray(opsDirs);
@@ -116,21 +117,21 @@ class ProjectsUtil extends SharedProjectsUtil
 
     /**
      *
+     * @param {String} parentDir
      * @returns {String[]}
      */
-    getExtensionOpDirs()
+    getNamespaceOpDirs(parentDir)
     {
-        const extDir = cables.getExtensionOpsPath();
         let entries = [];
         try
         {
-            entries = fs.readdirSync(extDir, { "withFileTypes": true });
+            entries = fs.readdirSync(parentDir, { "withFileTypes": true });
         }
         catch (e) {}
         const dirs = [];
         entries.forEach((entry) =>
         {
-            if (entry.isDirectory() && entry.name.startsWith(opsUtil.PREFIX_OPS)) dirs.push(path.join(extDir, entry.name));
+            if (entry.isDirectory() && entry.name.startsWith(opsUtil.PREFIX_OPS)) dirs.push(path.join(parentDir, entry.name));
         });
         return dirs.sort();
     }
@@ -232,6 +233,7 @@ class ProjectsUtil extends SharedProjectsUtil
         const currentProjectDir = settings.getCurrentProjectDir();
         const projectDir = currentProjectDir ? path.join(currentProjectDir, "ops") : null;
         const extDir = path.resolve(cables.getExtensionOpsPath());
+        const teamDir = path.resolve(cables.getBundledTeamOpsPath());
         const coreDir = cables.getCoreOpsPath();
 
         dirs.forEach((dir) =>
@@ -239,6 +241,7 @@ class ProjectsUtil extends SharedProjectsUtil
             let type = "user";
             if (dir === projectDir) type = "patch";
             if (path.dirname(dir) === extDir) type = "dev";
+            if (cables.isPackaged() && path.dirname(dir) === teamDir) type = "dev";
             if (dir === coreDir) type = "dev";
 
             const dirInfo = {
@@ -492,7 +495,7 @@ class ProjectsUtil extends SharedProjectsUtil
     getBuildOptions(project)
     {
         let opsDirs = this.getProjectOpDirs(project);
-        opsDirs = opsDirs.concat(this.getExtensionOpDirs());
+        opsDirs = opsDirs.concat(this.getNamespaceOpDirs(cables.getExtensionOpsPath()));
         opsDirs.push(cables.getCoreOpsPath());
         opsDirs = helper.uniqueArray(opsDirs);
         return {

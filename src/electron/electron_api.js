@@ -1791,6 +1791,29 @@ class ElectronApi
         return this.success("OK", projectsUtil.getProjectOpDirs(currentProject));
     }
 
+    async removeUserOpDirs()
+    {
+        const currentProject = settings.getCurrentProject();
+        const oldDocs = projectsUtil.getOpDocsInProjectDirs(currentProject);
+        settings.removeUserOpDirs();
+        const newDocs = projectsUtil.getOpDocsInProjectDirs(currentProject);
+        const removedDocs = [];
+        oldDocs.forEach((oldDoc) =>
+        {
+            if (!oldDoc.id) return;
+            const stillExists = newDocs.some((newDoc) => { return newDoc.id === oldDoc.id; });
+            if (!stillExists) removedDocs.push(oldDoc);
+        });
+
+        const readableDocs = doc.makeReadable(removedDocs);
+        readableDocs.forEach((readableDoc) =>
+        {
+            readableDoc.hidden = true;
+            this._removedOpDocs.push(readableDoc);
+        });
+        return this.success("OK", projectsUtil.getProjectOpDirs(currentProject));
+    }
+
     saveOpDirOrder(order)
     {
         settings.reorderOpDirs(order);

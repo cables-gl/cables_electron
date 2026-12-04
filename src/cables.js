@@ -121,6 +121,16 @@ class CablesElectron extends Cables
         return path.join(settings.getCurrentProjectDir(), "/ops/", this.USER_OPS_SUBDIR);
     }
 
+    /**
+     * team ops that are shipped with the packaged standalone, not the team ops of the current patch
+     *
+     * @returns {String}
+     */
+    getBundledTeamOpsPath()
+    {
+        return path.join(this.getOpsPath(), this.TEAM_OPS_SUBDIR);
+    }
+
     getTeamOpsPath()
     {
         if (!settings.getCurrentProjectDir()) return path.join(this.getOpsPath(), "/", this.TEAM_OPS_SUBDIR);

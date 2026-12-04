@@ -625,6 +625,22 @@ class ElectronSettings
     }
 
     /**
+     * removes all user op dirs, keeps the patch op dir
+     *
+     * @returns {String[]}
+     */
+    removeUserOpDirs()
+    {
+        const dirs = this.get(this.#OP_DIRS_FIELD, []).filter((dirName) =>
+        {
+            return this.isFixedOpDir(dirName);
+        });
+        this.set(this.#OP_DIRS_FIELD, dirs);
+        projectsUtil.invalidateProjectCaches();
+        return dirs;
+    }
+
+    /**
      *
      * @param {String[]} orderedOpDirs
      * @returns {String[]}
@@ -660,6 +676,7 @@ class ElectronSettings
         const projectDir = this.getCurrentProjectDir();
         if (projectDir) if (dir === path.join(projectDir, "ops")) return true;
         if (dir === this.PROJECT_OP_DIR) return true;
+        if (cables.isPackaged() && path.dirname(dir) === path.resolve(cables.getBundledTeamOpsPath())) return true;
         if (cables.isPackaged()) return false;
         if (path.dirname(dir) === path.resolve(cables.getExtensionOpsPath())) return true;
         return dir === cables.getCoreOpsPath();
