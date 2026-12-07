@@ -772,7 +772,7 @@ class ElectronApi
 
             try
             {
-                storageUtil.writeJsonFileSync(opFilename, obj);
+                storageUtil.writeOpJsonFileSync(opFilename, obj);
                 doc.updateOpDocs(opName);
                 return this.success("OK", {});
             }
@@ -811,7 +811,7 @@ class ElectronApi
 
             try
             {
-                storageUtil.writeJsonFileSync(filename, obj);
+                storageUtil.writeOpJsonFileSync(filename, obj);
                 doc.updateOpDocs(opName);
                 return this.success("OK");
             }
@@ -844,7 +844,7 @@ class ElectronApi
 
             try
             {
-                storageUtil.writeJsonFileSync(filename, obj);
+                storageUtil.writeOpJsonFileSync(filename, obj);
                 doc.updateOpDocs(opName);
                 return this.success("OK");
             }
@@ -876,7 +876,7 @@ class ElectronApi
 
             try
             {
-                storageUtil.writeJsonFileSync(opFilename, obj);
+                storageUtil.writeOpJsonFileSync(opFilename, obj);
                 doc.updateOpDocs(opName);
                 return this.success("OK");
             }
@@ -2011,7 +2011,7 @@ class ElectronApi
                 opDoc.dependencies = newDeps;
                 const libPath = path.join(opsUtil.getOpAbsolutePath(opName), options.src);
                 if (fs.existsSync(libPath)) fs.unlinkSync(libPath);
-                if (opDoc.dependencies) storageUtil.writeJsonFileSync(opDocFile, opDoc);
+                if (opDoc.dependencies) storageUtil.writeOpJsonFileSync(opDocFile, opDoc);
                 doc.updateOpDocs(opName);
                 await this._installOpDependencies(opName);
                 return this.success("OK");
