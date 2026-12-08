@@ -159,19 +159,6 @@ class ElectronApi
             electronApp.quit();
         });
 
-        ipcMain.handle("getDesktopCaptureSources", async (event, opts) =>
-        {
-            try
-            {
-                return await this._getRawDesktopSources(opts);
-            }
-            catch (e)
-            {
-                console.error("[Main] Error in getDesktopCaptureSources IPC:", e);
-                throw e;
-            }
-        });
-
         ipcMain.on("setSerialPort", (event, arg) =>
         {
             electronApp.setSelectedSerialPort(arg);
@@ -197,12 +184,6 @@ class ElectronApi
                 "name": source.name
             };
         });
-    }
-
-    async getDesktopCaptureSources(data)
-    {
-        const result = await this._getRawDesktopSources(data);
-        return this.success("OK", result, true);
     }
 
     /**

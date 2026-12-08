@@ -315,7 +315,6 @@ export default class ElectronEditor
         this._talkerTopics[TalkerAPI.CMD_ELECTRON_ADD_OP_CHANGELOG] = {};
         this._talkerTopics[TalkerAPI.CMD_ELECTRON_SEND_DISCORD] = {};
         this._talkerTopics[TalkerAPI.CMD_ELECTRON_ADD_OPDIR] = {};
-        this._talkerTopics[TalkerAPI.CMD_ELECTRON_GET_DESKTOP_CAPTURE_SOURCES] = {};
         this._talkerTopics[TalkerAPI.ELECTRON_EXPORT_PATCH_BUILDABLE] = { "needsProjectFile": true };
 
         Object.keys(this._talkerTopics).forEach((talkerTopic) =>
