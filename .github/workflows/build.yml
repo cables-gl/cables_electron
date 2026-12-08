@@ -74,6 +74,7 @@ jobs:
         shell: bash
         run: |
           mkdir -p gen/electron/external_ops
+          git config --global core.longpaths true
           jq -c '.externalOps[]?' cables_electron/cables_defaults.json | while read -r entry; do
             repo=$(jq -r '.repo' <<< "$entry")
             ref=$(jq -r '.ref' <<< "$entry")
