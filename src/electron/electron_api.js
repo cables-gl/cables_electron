@@ -2093,6 +2093,7 @@ class ElectronApi
      * @param {String} [data.server] cables server url, default the configured communityUrl
      * @param {Object} [data.settings] patch settings to set after saving: description, tags (comma separated), licence, visibility
      * @param {String[]} [data.excludeOpIds] ids of ops to leave out of the uploaded patch, links to them are removed too
+     * @param {Object[]} [data.ops] ops to upload instead of the ones of the saved patch
      */
     async uploadPatchToServer(data = {})
     {
@@ -2104,7 +2105,7 @@ class ElectronApi
 
         const excludeOpIds = data.excludeOpIds || [];
         const ops = [];
-        const projectOps = project.ops || [];
+        const projectOps = data.ops || project.ops || [];
         for (let i = 0; i < projectOps.length; i++)
         {
             if (excludeOpIds.includes(projectOps[i].id)) continue;
