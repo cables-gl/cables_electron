@@ -26,7 +26,9 @@
             "ops": [
                 "Ops.Team.GaussianSplat",
                 "Ops.Team.WebLLM",
-                "Ops.Team.Lasers"
+                "Ops.Team.Lasers",
+                "Ops.Team.SwarmMotion",
+                "Ops.Team.SpatialAudio"
             ]
         }
     ],
