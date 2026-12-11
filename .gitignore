@@ -28,3 +28,4 @@ ops/
 cables.json
 cables_env_*.json
 
+.restart

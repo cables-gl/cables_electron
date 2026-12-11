@@ -3,12 +3,9 @@ import fs from "fs";
 import path from "path/posix";
 import mkdirp from "mkdirp";
 import webpack from "webpack";
-import git from "git-last-commit";
-import { execa } from "execa";
-import electron from "electron";
 import { fileURLToPath } from "url";
 import jsonfile from "jsonfile";
-import webpackElectronConfig from "./webpack.electron.config.js";
+import webpackElectronConfig, { getBuildInfo } from "./webpack.electron.config.js";
 import helper from "./src/utils/buildhelper_util.js";
 import logger from "./src/utils/buildlogger_util.js";
 
@@ -20,76 +17,9 @@ let analyze = false;
 const isLiveBuild = config.env === "electron";
 const minify = config.hasOwnProperty("minifyJs") ? config.minifyJs : false;
 
-const watchers = [];
-let electronProcess = null;
-function _watch(done)
-{
-    const watchOptions = { "ignored": (file) =>
-    {
-        const basename = path.basename(file);
-        return file.includes("/node_modules/") || basename.startsWith(".");
-    } };
-    const uiDist = path.join("./src", config.path.uiDist);
-    watchers.push(gulp.watch(["src_client/**/*.js", "../shared/shared_constants.json", "../shared/client/**/*.js"], watchOptions, gulp.series(_uiBuildStarted, defaultSeries)));
-    watchers.push(gulp.watch(["src/**/*.js", "../shared/api/**/*.js"], watchOptions, gulp.series(electronChanges)));
-    // cables_ui writes buildinfo.json before every build
-    watchers.push(gulp.watch([uiDist + "buildinfo.json"], watchOptions, _uiBuildStarted));
-    watchers.push(gulp.watch([uiDist + "js/*.js", uiDist + "css/*.css", uiDist + "index.html", "dist/public/js/*.js"], { ...watchOptions, "delay": 1000 }, _reloadUi));
-    done();
-}
-
-function _uiBuildStarted(done)
-{
-    if (electronProcess && electronProcess.connected) electronProcess.send({ "cmd": "uiBuildStarted" });
-    done();
-}
-
-function electronChanges(done)
-{
-    logger.info("\x1b[33mRegistered changes that require a restart of electron! \x1b[0m");
-    done();
-}
-
-function _reloadUi(done)
-{
-    if (electronProcess && electronProcess.connected)
-    {
-        logger.info("ui changed, reloading electron window");
-        electronProcess.send({ "cmd": "reloadUi" });
-    }
-    done();
-}
-
-function _startElectron(args)
-{
-    // run electron directly, so we can send messages
-    electronProcess = execa(electron, args, { "stdio": ["pipe", "inherit", "inherit", "ipc"] });
-    electronProcess.then(() =>
-    {
-        watchers.forEach((watcher) =>
-        {
-            watcher.close();
-        });
-    });
-}
-
 function _analyze(done)
 {
     analyze = true;
-    done();
-}
-
-function _serve(done)
-{
-    let args = process.argv.slice(3);
-    _startElectron([".", ...args]);
-    done();
-}
-
-function _debug(done)
-{
-    let args = process.argv.slice(3);
-    _startElectron([".", "--inspect=9229", ...args]);
     done();
 }
 
@@ -309,29 +239,6 @@ function getWebpackErrorMessage(stats)
     return errorMessage;
 }
 
-const getBuildInfo = (cb) =>
-{
-    const date = new Date();
-    git.getLastCommit((err, commit) =>
-    {
-        const info = {
-            "timestamp": date.getTime(),
-            "created": date.toISOString(),
-            "git": {
-                "branch": commit.branch,
-                "commit": commit.hash,
-                "date": commit.committedOn,
-                "message": commit.subject
-            }
-        };
-        if (commit.tags && commit.tags.length > 0)
-        {
-            info.git.tag = commit.tags[0];
-        }
-        cb(info);
-    });
-};
-
 /*
  * -------------------------------------------------------------------------------------------
  * MAIN TASKS
@@ -357,19 +264,3 @@ gulp.task("build", gulp.series(
 ));
 
 gulp.task("analyze", gulp.series(_analyze, defaultSeries));
-
-gulp.task("watch", gulp.series(
-    defaultSeries,
-    gulp.parallel(
-        _serve,
-        _watch
-    )
-));
-
-gulp.task("debug", gulp.series(
-    defaultSeries,
-    gulp.parallel(
-        _debug,
-        _watch
-    )
-));

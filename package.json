@@ -14,16 +14,16 @@
         "node": "24.22.1"
     },
     "scripts": {
-        "start": "gulp watch --remote-debugging-port=9222",
-        "start:debug": "gulp debug",
-        "start:help": "gulp watch --usage",
-        "start:fullscreen": "gulp watch --fullscreen",
-        "start:maximize": "gulp watch --maximize-renderer",
-        "start:presentation": "gulp watch --fullscreen --maximize-renderer",
-        "start:nodgpu": "gulp watch --dont-force-dgpu",
-        "start:igpu": "gulp watch --force-igpu",
-        "start:secondscreen": "gulp watch --screen=1",
-        "start:screenoffset": "gulp watch --screen=-400,100",
+        "start": "node start_dev.js",
+        "start:debug": "node start_dev.js --inspect=9229",
+        "start:help": "node start_dev.js --usage",
+        "start:fullscreen": "node start_dev.js --fullscreen",
+        "start:maximize": "node start_dev.js --maximize-renderer",
+        "start:presentation": "node start_dev.js --fullscreen --maximize-renderer",
+        "start:nodgpu": "node start_dev.js --dont-force-dgpu",
+        "start:igpu": "node start_dev.js --force-igpu",
+        "start:secondscreen": "node start_dev.js --screen=1",
+        "start:screenoffset": "node start_dev.js --screen=-400,100",
         "build": "gulp build",
         "clean": "rimraf dist/",
         "analyze": "gulp analyze",
@@ -88,6 +88,13 @@
                 "to": "resources/assets/",
                 "filter": [
                     "**/*"
+                ]
+            },
+            {
+                "from": "resources/build/",
+                "to": "resources/build/",
+                "filter": [
+                    "cables.png"
                 ]
             }
         ],
@@ -165,7 +172,6 @@
         "@babel/eslint-parser": "7.28.6",
         "@babel/preset-env": "7.29.2",
         "@babel/plugin-transform-modules-systemjs": "7.29.4",
-        "execa": "8.0.1",
         "fs-extra": "11.2.0",
         "image-size": "1.0.2",
         "js-beautify": "1.15.4",

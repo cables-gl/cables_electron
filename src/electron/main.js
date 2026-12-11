@@ -3,6 +3,7 @@ import path from "path";
 import localShortcut from "electron-localshortcut";
 import fs from "fs";
 import os from "os";
+import { fileURLToPath } from "url";
 import jsonfile from "jsonfile";
 import { TalkerAPI } from "cables-shared-client";
 import electronEndpoint from "./electron_endpoint.js";
@@ -17,6 +18,7 @@ import helper from "../utils/helper_util.js";
 import Npm from "../../node_modules/npm/lib/npm.js";
 import opsUtil from "../utils/ops_util.js";
 import cables from "../cables.js";
+import electronDev from "./electron_dev.js";
 
 app.commandLine.appendSwitch("disable-http-cache", "true");
 if (!app.commandLine.hasSwitch("dont-force-dgpu")) app.commandLine.appendSwitch("force_high_performance_gpu", "true");
@@ -32,6 +34,7 @@ app.commandLine.appendSwitch("disable-hid-blocklist", "true");
 app.commandLine.appendSwitch("enable-web-bluetooth");
 app.commandLine.appendSwitch("enable-blink-features", "CanvasDrawElement");
 if (!app.isPackaged) app.commandLine.appendSwitch("unsafely-disable-devtools-self-xss-warnings");
+if (!app.isPackaged && !app.commandLine.hasSwitch("remote-debugging-port")) app.commandLine.appendSwitch("remote-debugging-port", String(cables.getConfig().remoteDebugPort || 9222));
 app.disableDomainBlockingFor3DAPIs();
 
 logger.info("--- starting");
@@ -53,7 +56,7 @@ class ElectronApp
     constructor()
     {
         this.appName = "name" in app ? app.name : app.getName();
-        this.appIcon = nativeImage.createFromPath("../../resources/cables.png");
+        this.appIcon = nativeImage.createFromPath(fileURLToPath(new URL("../../resources/build/cables.png", import.meta.url)));
 
         let _cliHelpText = "\n";
         _cliHelpText += "Options:\n";
@@ -1116,14 +1119,6 @@ class ElectronApp
             if (this.editorWindow) this.editorWindow.webContents.send("opProblem", problem);
         };
 
-        // sent by "gulp watch" when cables_ui has been rebuilt
-        process.on("message", (message) =>
-        {
-            if (!message || !this.editorWindow) return;
-            if (message.cmd === "uiBuildStarted") this.editorWindow.webContents.send("uiBuildStarted");
-            if (message.cmd === "reloadUi") this._reloadWindow();
-        });
-
         app.on("browser-window-created", (e, win) =>
         {
             win.setMenuBarVisibility(false);
@@ -1596,7 +1591,31 @@ class ElectronApp
 
 Menu.setApplicationMenu(null);
 
+// only one instance, a later start hands over to the running one ("second-instance") and ends before anything is set up
+if (!app.requestSingleInstanceLock()) process.exit(0);
+
 const electronApp = new ElectronApp();
+
+app.on("second-instance", (event, argv, workingDirectory) =>
+{
+    const win = electronApp.editorWindow;
+    if (win)
+    {
+        if (win.isMinimized()) win.restore();
+        win.show();
+        win.focus();
+    }
+    if (process.platform === "darwin") app.focus({ "steal": true });
+
+    let patchFile = argv.find((arg) => { return arg.startsWith("--patch="); });
+    if (patchFile) patchFile = patchFile.substring("--patch=".length);
+    else patchFile = argv.find((arg) => { return arg.endsWith("." + projectsUtil.CABLES_PROJECT_FILE_EXTENSION); });
+    if (patchFile)
+    {
+        patchFile = path.resolve(workingDirectory, patchFile);
+        if (fs.existsSync(patchFile)) electronApp.openFile(patchFile);
+    }
+});
 
 app.on("open-file", (e, p) =>
 {
@@ -1613,19 +1632,22 @@ app.on("window-all-closed", () =>
 app.on("will-quit", (event) =>
 {
     event.preventDefault();
-    filesUtil.unregisterChangeListeners().then(() =>
+
+    Promise.all([filesUtil.unregisterChangeListeners(), electronDev.close()]).then(() =>
     {
-        process.exit(0);
+        app.exit(0);
     }).catch((e) =>
     {
         console.error("error during shutdown", e);
-        process.exit(1);
+        app.exit(1);
     });
 });
 
 Menu.setApplicationMenu(null);
 app.whenReady().then(() =>
 {
+    if (!app.isPackaged && app.dock) app.dock.setIcon(electronApp.appIcon);
+    electronDev.init(electronApp);
     electronApp.init();
     electronApi.init();
     electronEndpoint.init();

@@ -5,6 +5,33 @@ import CopyPlugin from "copy-webpack-plugin";
 import { BundleAnalyzerPlugin } from "webpack-bundle-analyzer";
 import { fileURLToPath } from "url";
 import ModuleScopePlugin from "@k88/module-scope-plugin";
+import git from "git-last-commit";
+
+/**
+ * @param {Function} cb gets the buildinfo of the last commit in the current working directory
+ */
+export function getBuildInfo(cb)
+{
+    const date = new Date();
+    git.getLastCommit((err, commit) =>
+    {
+        const info = {
+            "timestamp": date.getTime(),
+            "created": date.toISOString(),
+            "git": {
+                "branch": commit.branch,
+                "commit": commit.hash,
+                "date": commit.committedOn,
+                "message": commit.subject
+            }
+        };
+        if (commit.tags && commit.tags.length > 0)
+        {
+            info.git.tag = commit.tags[0];
+        }
+        cb(info);
+    });
+}
 
 export default (isLiveBuild, buildInfo, minify = false, analyze = false, sourceMap = false) =>
 {
@@ -20,8 +47,8 @@ export default (isLiveBuild, buildInfo, minify = false, analyze = false, sourceM
         new CopyPlugin({
             "patterns": [
                 {
-                    "from": path.resolve("./src_client", "renderer.js"),
-                    "to": path.resolve("./dist", "public", "js", "buildinfo.json"),
+                    "from": path.join(__dirname, "src_client", "renderer.js"),
+                    "to": path.join(__dirname, "dist", "public", "js", "buildinfo.json"),
                     "transform": () =>
                     {
                         if (!buildInfo.platform)
@@ -63,13 +90,14 @@ export default (isLiveBuild, buildInfo, minify = false, analyze = false, sourceM
     }
 
     return {
+        "context": __dirname,
         "mode": isLiveBuild ? "production" : "development",
         "devtool": minify ? "source-map" : sourceMap,
         "entry": {
-            "iframe.electron.js": [path.resolve("./src_client", "renderer.js")]
+            "iframe.electron.js": [path.join(__dirname, "src_client", "renderer.js")]
         },
         "output": {
-            "path": path.resolve("./dist", "public", "js"),
+            "path": path.join(__dirname, "dist", "public", "js"),
             "filename": "[name]"
         },
         "optimization": {
@@ -85,7 +113,7 @@ export default (isLiveBuild, buildInfo, minify = false, analyze = false, sourceM
         "resolve": {
             "extensions": [".js"],
             "plugins": [
-                new ModuleScopePlugin.default("src_client/")
+                new ModuleScopePlugin.default(path.join(__dirname, "src_client/"))
             ]
         },
         "plugins": plugins

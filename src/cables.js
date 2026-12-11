@@ -6,6 +6,7 @@ import fs from "fs";
 import mkdirp from "mkdirp";
 import { fileURLToPath } from "url";
 import settings from "./electron/electron_settings.js";
+import buildHelper from "./utils/buildhelper_util.js";
 
 class CablesElectron extends Cables
 {
@@ -162,7 +163,6 @@ class CablesElectron extends Cables
 
 const metaUrl = new URL(".", import.meta.url);
 const __dirname = fileURLToPath(metaUrl.href);
-const customConfig = process.env.npm_config_apiconfig;
 let configLocation = null;
 if (app.isPackaged)
 {
@@ -170,16 +170,14 @@ if (app.isPackaged)
 }
 else
 {
-    configLocation = path.resolve(__dirname, "..", "..", "gen", "electron", "cables.json");
-}
-if (customConfig)
-{
-    configLocation = "../cables_env_" + process.env.npm_config_apiconfig + ".json";
-    configLocation = path.join(__dirname, configLocation);
-    if (!fs.existsSync(configLocation))
+    const customConfig = app.commandLine.getSwitchValue("apiconfig") || process.env.npm_config_apiconfig;
+    const appPath = path.resolve(__dirname, "..");
+    const genPath = path.resolve(appPath, "../gen/electron/");
+    if (!buildHelper.rebuildCablesJson(appPath, customConfig, genPath))
     {
-        console.error("custom config set to ", configLocation, "but file does not exists, do you need to run `npm run build`?");
+        console.error("failed to build config for", customConfig || "cables.json", "in", appPath);
         process.exit(1);
     }
+    configLocation = path.join(genPath, customConfig ? "cables_env_" + customConfig + ".json" : "cables.json");
 }
 export default new CablesElectron(utilProvider, __dirname, app.getPath("userData"), configLocation);

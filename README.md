@@ -7,8 +7,8 @@ with contributions by the [cables community](https://discord.gg/cablesgl) and su
 
 This is the development version of [cables.gl](https://cables.gl) packages into a standalone, executable application using electron for mac/windows/linux.
 
-***This is under heavy development, things may (and will) break, use it at your own peril. Please provide feedback in
-the issue tracker attached to this repository.***
+**_This is under heavy development, things may (and will) break, use it at your own peril. Please provide feedback in
+the issue tracker attached to this repository._**
 
 ## Download
 
@@ -21,11 +21,13 @@ Open the `.dmg`, drag the icon to your applications folder or any other place yo
 downloaded form the internet (the executable is signed and notarized, though) and start patching!
 
 ### Win
+
 [Download](https://cables.gl/standalone) the latest version for windows (portable executable).
 Unpack the software and run it. You might need to acknowledge that this software is not signed and select "more info" and/or "run anyhow" on
 the shown dialog. Once that is done, start patching!
 
 ### Linux
+
 [Download](https://cables.gl/standalone) the latest version for linux (AppImage).
 Once you downloaded the package, set its permissions to executable via your file-manager or using the terminal (`chmod +x ...AppImage`).
 Open the AppImage and start patching!
@@ -34,7 +36,7 @@ Open the AppImage and start patching!
 
 Make sure you download and run at least version >= 0.5.15 of cables to workaround any issued with `libfuse2`.
 
-If you run  into permission errors like `FATAL:setuid_sandbox_host.cc`, run cables from the terminal with the `--no-sandbox` option.
+If you run into permission errors like `FATAL:setuid_sandbox_host.cc`, run cables from the terminal with the `--no-sandbox` option.
 You can read up on why and other workarounds [here](https://github.com/ivan-hc/AM/blob/main/docs/troubleshooting.md#ubuntu-mess).
 
 ## Command-Line Arguments
@@ -63,20 +65,20 @@ the other hand - is THE main reason we do this. For now: KNOW THE PEOPLE YOU GET
 
 ```javascript
 this.editorWindow = new BrowserWindow({
-    "width": 1920,
-    "height": 1080,
-    "webPreferences": {
-        "nodeIntegration": true,
-        "nodeIntegrationInWorker": true,
-        "nodeIntegrationInSubFrames": true,
-        "contextIsolation": false,
-        "sandbox": false,
-        "webSecurity": false,
-        "allowRunningInsecureContent": true,
-        "plugins": true,
-        "experimentalFeatures": true,
-        "v8CacheOptions": "none"
-    }
+  width: 1920,
+  height: 1080,
+  webPreferences: {
+    nodeIntegration: true,
+    nodeIntegrationInWorker: true,
+    nodeIntegrationInSubFrames: true,
+    contextIsolation: false,
+    sandbox: false,
+    webSecurity: false,
+    allowRunningInsecureContent: true,
+    plugins: true,
+    experimentalFeatures: true,
+    v8CacheOptions: "none",
+  },
 });
 ```
 
@@ -84,24 +86,25 @@ this.editorWindow = new BrowserWindow({
 
 ### Issue Workflow
 
-- create an [issue](https://github.com/cables-gl/cables/issues), pick "Bug report" or "Feature Request" from the templates
-- the issue will be assigned a "new" label
-- we will check on these issues regularly, add them to a milestone and remove the "new" label
-- once we added the feature or fixed the bug in any release (also dev/nightly) we will close the issue
-- stable releases will have a changelog with all the closed issues
+- Create an [issue](https://github.com/cables-gl/cables/issues), pick "Bug report" or "Feature Request" from the templates
+- The issue will be assigned a "new" label
+- We will check on these issues regularly, add them to a milestone and remove the "new" label
+- Once we added the feature or fixed the bug in any release (also dev/nightly) we will close the issue
+- Stable releases will have a changelog with all the closed issues
 
 ## Development
 
 ### Set up local environment
 
-* the preferred way of developing cables locally is using the `cables_dev` repository: https://github.com/cables-gl/cables_dev
-* that repo contains scripts that will set up everything for you to get started
-* Read up about setting up everything for you to start contributing to cables in the section on ["Developing Cables"](https://cables.gl/docs/6_1_developing_cables/developing_cables)
+- The preferred way of developing cables locally is using the `cables_dev` repository: https://github.com/cables-gl/cables_dev
+- That repo contains scripts that will set up everything for you to get started
+- Read up about setting up everything for you to start contributing to cables in the section on ["Developing Cables"](https://cables.gl/docs/6_1_developing_cables/developing_cables)
   of the official cables documentation.
 
-#### config overrides
-* you can make changes to the settings in `cables_electron/cables_defaults.json` by creating `cables_electron/cables.json` and overriding settings
-* arrays and objects in these two files will be merged, any setting in `cables_electron/cables.json` will win
+#### Config overrides
+
+- You can make changes to the settings in `cables_electron/cables_defaults.json` by creating `cables_electron/cables.json` and overriding settings
+- Arrays and objects in these two files will be merged, any setting in `cables_electron/cables.json` will win
 
 ## Appreciation
 
@@ -110,7 +113,6 @@ Thanks to the [cables community](https://discord.gg/cablesgl) and our [supporter
 This project was partly funded through the [NGI0 Entrust Fund](https://nlnet.nl/entrust/), a fund established by [NLnet](https://nlnet.nl/) with financial support
 from the European Commission's [Next Generation Internet](https://www.ngi.eu/) programme, under the aegis of [DG Communications Networks](https://commission.europa.eu/about-european-commission/departments-and-executive-agencies/communications-networks-content-and-technology_en),
 Content and Technology under grant agreement No 101069594.
-
 
 ## debugging remotely/vm
 

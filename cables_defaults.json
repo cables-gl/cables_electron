@@ -1,5 +1,6 @@
 {
     "env": "electron",
+    "remoteDebugPort": 9222,
     "minifyJs": true,
     "communityUrl": "https://cables.gl",
     "communitySandboxUrl": "https://sandbox.cables.gl",
