@@ -2605,7 +2605,7 @@ class ElectronApi
 
     _getOpDepFromRequest(req)
     {
-        const validTypes = ["commonjs", "module", "npm", "op", "lib", "corelib"];
+        const validTypes = ["commonjs", "module", "npm", "op"];
         const data = req.body;
         const dep = {};
         if (data.src) dep.src = data.src.trim();
