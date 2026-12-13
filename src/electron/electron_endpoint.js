@@ -452,7 +452,15 @@ class ElectronEndpoint
             const opsInSubPatches = subPatchOpUtil.getOpsUsedInSubPatches(project);
             allOps = allOps.concat(opsInProjectDir);
             allOps = allOps.concat(opsInSubPatches);
-            missingOps = allOps.filter((op) => { return !opDocs.some((d) => { return d.id === op.opId || d.id === op.id; }); });
+
+            const seenIds = new Set();
+            missingOps = allOps.filter((op) =>
+            {
+                const key = op.opId || op.id || op.objName || op.name;
+                if (seenIds.has(key)) return false;
+                if (op.opId || op.objName) seenIds.add(key);
+                return !opDocs.some((d) => { return d.id === op.opId || d.id === op.id; });
+            });
         }
 
         missingOps.forEach((missingOp) =>
