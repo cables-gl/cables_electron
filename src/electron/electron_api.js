@@ -1382,15 +1382,20 @@ class ElectronApi
 
         const results = [];
         let projectPackages = {};
+        const opDocsByName = {};
+        const coreOpDocs = doc.getOpDocs();
+        const projectOpDocs = projectsUtil.getOpDocsInProjectDirs(currentProject);
+        coreOpDocs.forEach((opDoc) => { opDocsByName[opDoc.name] = opDoc; });
+        projectOpDocs.forEach((opDoc) => { opDocsByName[opDoc.name] = opDoc; });
         currentProject.ops.forEach((op) =>
         {
             const opName = opsUtil.getOpNameById(op.opId);
             if (opName)
             {
-                const targetDir = opsUtil.getOpAbsolutePath(opName);
-                const opPackages = opsUtil.getOpNpmPackages(opName);
+                const opPackages = opsUtil.getOpNpmPackages(opName, opDocsByName[opName]);
                 if (opPackages.length > 0)
                 {
+                    const targetDir = opsUtil.getOpAbsolutePath(opName);
                     if (!projectPackages.hasOwnProperty(targetDir)) projectPackages[targetDir] = [];
                     projectPackages[targetDir] = {
                         "opName": opName,

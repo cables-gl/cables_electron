@@ -338,10 +338,15 @@ class OpsUtil extends SharedOpsUtil
         return newCode;
     }
 
-    getOpNpmPackages(opName)
+    /**
+     * @param {String} opName
+     * @param {Object} [knownOpDoc]
+     * @returns {String[]}
+     */
+    getOpNpmPackages(opName, knownOpDoc = null)
     {
         let toInstall = [];
-        const opDoc = this._docsUtil.getDocForOp(opName);
+        const opDoc = knownOpDoc || this._docsUtil.getDocForOp(opName);
         if (opDoc && opDoc.hasOwnProperty("dependencies"))
         {
             const npmDeps = opDoc.dependencies.filter((dep) => { return dep.type === "npm"; });

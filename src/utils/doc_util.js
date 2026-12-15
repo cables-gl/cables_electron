@@ -210,12 +210,18 @@ class DocUtil extends SharedDocUtil
             opNames = fs.readdirSync(opsDir);
         }
         catch (e) {}
+        const packaged = cables.inPackage(opsDir);
         opNames.forEach((opName) =>
         {
             if (!opsUtil.isOpNameValid(opName)) return;
+            if (packaged)
+            {
+                signature[opName] = "packaged";
+                return;
+            }
             const opDir = path.join(opsDir, opName);
             // the directory itself changes whenever files (i.e. attachments) are added or removed
-            const files = [opDir, path.join(opDir, opName + ".json"), this._opsUtil.getOpAbsoluteMarkdownFilename(opName)];
+            const files = [opDir, path.join(opDir, opName + ".json"), path.join(opDir, opName + ".md")];
             signature[opName] = files.map((file) =>
             {
                 try
@@ -232,7 +238,6 @@ class DocUtil extends SharedDocUtil
 
     _getBuildSignature()
     {
-        // ops inside the package only change with a new build, the dates of the files might not
         if (!cables.isPackaged()) return "dev";
         if (!this._buildSignature)
         {
