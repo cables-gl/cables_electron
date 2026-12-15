@@ -524,17 +524,15 @@ class ElectronApi
         // ops in core and project dirs can be versions of each other, get the version info from all of them
         const projectDirDocs = projectsUtil.getOpDocsInProjectDirs(currentProject);
         const versionedDocs = doc.makeReadable(doc.getOpDocs().concat(projectDirDocs));
-        // const standaloneDocs = doc.makeReadable(doc.getCollectionOpDocs("Ops.Extension.Standalone", currentUser));
-        let standaloneDocs = [];
-        let cleanDocs = opsUtil.addVersionInfoToOps(versionedDocs.concat(standaloneDocs), true);
-        cleanDocs = cleanDocs.filter((opDoc) => { return standaloneDocs.includes(opDoc) || (!opDoc.oldVersion && !opsUtil.isDeprecated(opDoc.name)); });
+        let cleanDocs = opsUtil.addVersionInfoToOps(versionedDocs, true);
+        cleanDocs = cleanDocs.filter((opDoc) => { return !opDoc.oldVersion && !opsUtil.isDeprecated(opDoc.name); });
 
         const unusedCollections = projectsUtil.getUnusedCollectionsInProjectDirs(currentProject);
         const projectDirOpNames = projectDirDocs.map((opDoc) => { return opDoc.name; });
         const collapsedCollections = {};
         cleanDocs = cleanDocs.filter((opDoc) =>
         {
-            if (standaloneDocs.includes(opDoc) || !projectDirOpNames.includes(opDoc.name)) return true;
+            if (!projectDirOpNames.includes(opDoc.name)) return true;
             const collectionName = opsUtil.getCollectionName(opDoc.name);
             if (!unusedCollections.includes(collectionName)) return true;
             if (!collapsedCollections[collectionName]) collapsedCollections[collectionName] = [];
