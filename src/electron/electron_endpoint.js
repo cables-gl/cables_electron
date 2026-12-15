@@ -450,8 +450,8 @@ class ElectronEndpoint
             const unusedCollections = projectsUtil.getUnusedCollectionsInProjectDirs(project);
             const opsInProjectDir = projectsUtil.getOpDocsInProjectDirs(project).filter((opDoc) => { return !unusedCollections.includes(opsUtil.getCollectionName(opDoc.name)); });
             const opsInSubPatches = subPatchOpUtil.getOpsUsedInSubPatches(project);
-            allOps = allOps.concat(opsInProjectDir);
             allOps = allOps.concat(opsInSubPatches);
+            allOps = allOps.concat(opsInProjectDir);
 
             const seenIds = new Set();
             missingOps = allOps.filter((op) =>

@@ -17,6 +17,7 @@ class ElectronDev
     #webpackWatching = null;
     #watchers = [];
     #firstBuildDone = false;
+    #hadBuild = false;
     #restartRequested = false;
     #reloadTimeout = null;
 
@@ -28,6 +29,7 @@ class ElectronDev
         if (app.isPackaged) return;
         this.#electronApp = electronApp;
         this.#appPath = app.getAppPath();
+        this.#hadBuild = fs.existsSync(path.join(this.#appPath, "dist", "public", "js", "iframe.electron.js"));
 
         this.#watchUi();
         this.#startWebpack().then((compiler) =>
@@ -147,8 +149,8 @@ class ElectronDev
                 return;
             }
             this.#log.info("[webpack] build done in", stats.endTime - stats.startTime, "ms");
-            // the first build happens while the editor is loading, no need to reload
-            if (this.#firstBuildDone) this.#reloadSoon();
+            // the first build happens while the editor is loading
+            if (this.#firstBuildDone || !this.#hadBuild) this.#reloadSoon();
             this.#firstBuildDone = true;
         });
     }

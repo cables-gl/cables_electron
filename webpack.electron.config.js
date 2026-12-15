@@ -17,17 +17,17 @@ export function getBuildInfo(cb)
     {
         const info = {
             "timestamp": date.getTime(),
-            "created": date.toISOString(),
-            "git": {
+            "created": date.toISOString()
+        };
+        if (!err && commit)
+        {
+            info.git = {
                 "branch": commit.branch,
                 "commit": commit.hash,
                 "date": commit.committedOn,
                 "message": commit.subject
-            }
-        };
-        if (commit.tags && commit.tags.length > 0)
-        {
-            info.git.tag = commit.tags[0];
+            };
+            if (commit.tags && commit.tags.length > 0) info.git.tag = commit.tags[0];
         }
         cb(info);
     });

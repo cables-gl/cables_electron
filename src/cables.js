@@ -173,11 +173,13 @@ else
     const customConfig = app.commandLine.getSwitchValue("apiconfig") || process.env.npm_config_apiconfig;
     const appPath = path.resolve(__dirname, "..");
     const genPath = path.resolve(appPath, "../gen/electron/");
-    if (!buildHelper.rebuildCablesJson(appPath, customConfig, genPath))
+    const customConfigFile = path.join(appPath, "cables_env_" + customConfig + ".json");
+    if (customConfig && !fs.existsSync(customConfigFile))
     {
-        console.error("failed to build config for", customConfig || "cables.json", "in", appPath);
+        console.error("custom config set to", customConfig, "but", customConfigFile, "does not exist");
         process.exit(1);
     }
+    buildHelper.rebuildCablesJson(appPath, customConfig, genPath);
     configLocation = path.join(genPath, customConfig ? "cables_env_" + customConfig + ".json" : "cables.json");
 }
 export default new CablesElectron(utilProvider, __dirname, app.getPath("userData"), configLocation);
