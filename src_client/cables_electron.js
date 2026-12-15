@@ -85,85 +85,14 @@ export default class CablesElectron
         {
             if (this.editorWindow)
             {
-                this.editorWindow.electronStartupUi = (cb) =>
+                if (this.editorWindow.gui)
                 {
-                    this._logStartup("loading", this._settings.patchFile);
-                    this._incrementStartup();
-                    this._logStartup("checking/installing op dependencies...");
-                    this._electron.ipcRenderer.invoke("talkerMessage", "installProjectDependencies").then((npmResult) =>
-                    {
-                        this.editorWindow.CABLESUILOADER.cfg.patchConfig.onError = (...args) =>
-                        {
-                            // npm runtime error...
-                            if (args && args[0] === "core_patch" && args[2] && args[2].message && args[2].message.includes("was compiled against a different Node.js version"))
-                            {
-                                const dirParts = args[2].message.split("/");
-                                const opNameIndex = dirParts.findIndex((part) => { return part.startsWith("Ops."); });
-                                const opName = dirParts[opNameIndex];
-                                const packageName = dirParts[opNameIndex + 2];
-                                const onClick = "CABLES.CMD.ELECTRON.openOpDir('" + opName + "');";
-
-                                const msg = "try running this <a onclick=\"" + onClick + "\" > in the op dir</a>:";
-                                this._log.error(msg);
-                                this._log.error("`npm --prefix ./ install " + packageName + "`");
-                                this._log.error("`npx \"@electron/rebuild\" -v " + process.versions.electron);
-                            }
-                        };
-                        cb();
-                        if (this.gui) this._registerCommands();
-
-                        if (npmResult.error && npmResult.data && npmResult.msg !== "UNSAVED_PROJECT")
-                        {
-                            npmResult.data.forEach((msg) =>
-                            {
-                                const opName = msg.opName ? " for " + msg.opName : "";
-                                this._log.error("failed dependency" + opName + ": " + msg.stderr);
-                            });
-                        }
-                        else if (npmResult.msg !== "EMPTY" && npmResult.msg !== "UNSAVED_PROJECT")
-                        {
-                            npmResult.data.forEach((result) =>
-                            {
-                                const npmText = result.stderr || result.stdout;
-                                this._logStartup(result.opName + ": " + npmText);
-                            });
-                        }
-
-                        if (this.gui && this._settings.maximizeRenderer)
-                        {
-                            const gui = this.gui;
-                            if (gui.finishedLoading())
-                            {
-                                gui.cycleCanvasSize(gui.canvasManager.CANVASMODE_MAXIMIZED);
-                            }
-                            else
-                            {
-                                gui.on("uiloaded", () =>
-                                {
-                                    gui.cycleCanvasSize(gui.canvasManager.CANVASMODE_MAXIMIZED);
-                                });
-                            }
-                        }
-
-                        if (this.gui)
-                        {
-                            const gui = this.gui;
-                            if (gui.finishedLoading())
-                            {
-                                const opProblems = this._electron.ipcRenderer.sendSync("getOpProblems") || [];
-                                opProblems.forEach((problem) => { this._showOpProblem(problem); });
-                            }
-                            else
-                            {
-                                gui.on("uiloaded", () =>
-                                {
-                                    const opProblems = this._electron.ipcRenderer.sendSync("getOpProblems") || [];
-                                    opProblems.forEach((problem) => { this._showOpProblem(problem); });
-                                });
-                            }
-                        }
-                    });
-                };
+                    this._startupUi(() => {});
+                }
+                else
+                {
+                    this.editorWindow.electronStartupUi = (cb) => { this._startupUi(cb); };
+                }
                 if (this._settings.uiLoadStart) this.editorWindow.CABLESUILOADER.uiLoadStart -= this._settings.uiLoadStart;
                 this._startUpLogItems.forEach((logEntry) =>
                 {
@@ -225,6 +154,90 @@ export default class CablesElectron
                     "prefixAssetPath": this._settings.currentPatchDir,
                     "assetPath": this._settings.paths.assetPath,
                     "paths": this._settings.paths
+                }
+            }
+        });
+    }
+
+    /**
+     *
+     * @param {Function} cb
+     */
+    _startupUi(cb)
+    {
+        this._logStartup("loading", this._settings.patchFile);
+        this._incrementStartup();
+        this._logStartup("checking/installing op dependencies...");
+        this._electron.ipcRenderer.invoke("talkerMessage", "installProjectDependencies").then((npmResult) =>
+        {
+            this.editorWindow.CABLESUILOADER.cfg.patchConfig.onError = (...args) =>
+            {
+                // npm runtime error...
+                if (args && args[0] === "core_patch" && args[2] && args[2].message && args[2].message.includes("was compiled against a different Node.js version"))
+                {
+                    const dirParts = args[2].message.split("/");
+                    const opNameIndex = dirParts.findIndex((part) => { return part.startsWith("Ops."); });
+                    const opName = dirParts[opNameIndex];
+                    const packageName = dirParts[opNameIndex + 2];
+                    const onClick = "CABLES.CMD.ELECTRON.openOpDir('" + opName + "');";
+
+                    const msg = "try running this <a onclick=\"" + onClick + "\" > in the op dir</a>:";
+                    this._log.error(msg);
+                    this._log.error("`npm --prefix ./ install " + packageName + "`");
+                    this._log.error("`npx \"@electron/rebuild\" -v " + process.versions.electron);
+                }
+            };
+            cb();
+            if (this.gui) this._registerCommands();
+
+            if (npmResult.error && npmResult.data && npmResult.msg !== "UNSAVED_PROJECT")
+            {
+                npmResult.data.forEach((msg) =>
+                {
+                    const opName = msg.opName ? " for " + msg.opName : "";
+                    this._log.error("failed dependency" + opName + ": " + msg.stderr);
+                });
+            }
+            else if (npmResult.msg !== "EMPTY" && npmResult.msg !== "UNSAVED_PROJECT")
+            {
+                npmResult.data.forEach((result) =>
+                {
+                    const npmText = result.stderr || result.stdout;
+                    this._logStartup(result.opName + ": " + npmText);
+                });
+            }
+
+            if (this.gui && this._settings.maximizeRenderer)
+            {
+                const gui = this.gui;
+                if (gui.finishedLoading())
+                {
+                    gui.cycleCanvasSize(gui.canvasManager.CANVASMODE_MAXIMIZED);
+                }
+                else
+                {
+                    gui.on("uiloaded", () =>
+                    {
+                        gui.cycleCanvasSize(gui.canvasManager.CANVASMODE_MAXIMIZED);
+                    });
+                }
+            }
+
+            if (this.gui)
+            {
+                const gui = this.gui;
+                if (gui.finishedLoading())
+                {
+                    const opProblems = this._electron.ipcRenderer.sendSync("getOpProblems") || [];
+                    opProblems.forEach((problem) => { this._showOpProblem(problem); });
+                }
+                else
+                {
+                    gui.on("uiloaded", () =>
+                    {
+                        const opProblems = this._electron.ipcRenderer.sendSync("getOpProblems") || [];
+                        opProblems.forEach((problem) => { this._showOpProblem(problem); });
+                    });
                 }
             }
         });
