@@ -249,6 +249,7 @@ export default class CablesElectron
             }
 
             this.CABLES.UI.DEFAULTOPNAMES.defaultOpFallback = this.CABLES.UI.DEFAULTOPNAMES.HttpRequest;
+            this.CABLES.CMD.ELECTRON = CmdElectron;
         }
 
         this.editorWindow.addEventListener("dragenter", (event) =>
@@ -260,7 +261,6 @@ export default class CablesElectron
 
     _registerCommands()
     {
-        this.editorWindow.CABLES.CMD.ELECTRON = CmdElectron;
         CmdElectron.commands.forEach((command) =>
         {
             this.gui.cmdPalette.addCommand(command.category, command.cmd, command.func, command.icon);
