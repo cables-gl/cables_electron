@@ -32,6 +32,16 @@ class DocUtil extends SharedDocUtil
     }
 
     /**
+     * main.js loads the cache file once on startup
+     *
+     * @param {Function} [cb]
+     */
+    updateOpDocsFromFile(cb = null)
+    {
+        if (cb) cb(null, null);
+    }
+
+    /**
      * @param {boolean} filterOldVersions
      * @param {boolean} filterDeprecated
      */

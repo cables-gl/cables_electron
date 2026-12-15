@@ -96,7 +96,8 @@ export default class PatchExportElectron
             await build({
                 "entry": projectFile,
                 "output": { "path": buildDir },
-                "options": this.getBuildOptions(project)
+                "options": this.getBuildOptions(project),
+                "overrides": { "all": { "resolve": { "symlinks": false }, "resolveLoader": { "symlinks": false } } }
             }, this._log);
 
             const zip = archiver("zip", { "zlib": { "level": 0 }, "forceLocalTime": true });
