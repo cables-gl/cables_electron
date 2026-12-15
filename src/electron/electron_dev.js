@@ -18,9 +18,7 @@ class ElectronDev
     #watchers = [];
     #firstBuildDone = false;
     #restartRequested = false;
-    #restartDialogOpen = false;
     #reloadTimeout = null;
-    #restartTimeout = null;
 
     /**
      * @param {Object} electronApp
@@ -84,9 +82,9 @@ class ElectronDev
         codeWatcher.on("all", (event, file) =>
         {
             if (!file.endsWith(".js")) return;
-            this.#log.info("\x1b[33mRegistered changes that require a restart of electron!\x1b[0m", file);
-            clearTimeout(this.#restartTimeout);
-            this.#restartTimeout = setTimeout(() => { this.#askForRestart(); }, 1000);
+            if (this.#electronApp.isDocumentEdited() && !this.#electronApp._unsavedContentDialog()) return;
+            this.#restartRequested = true;
+            app.quit();
         });
     }
 
@@ -155,26 +153,6 @@ class ElectronDev
         });
     }
 
-    #askForRestart()
-    {
-        if (this.#restartDialogOpen) return;
-        this.#restartDialogOpen = true;
-        dialog.showMessageBox(this.#electronApp.editorWindow, {
-            "type": "question",
-            "buttons": ["Restart", "Later"],
-            "title": "Electron code changed",
-            "message": "Electron code changed, restart now to use the changes?",
-            "defaultId": 0,
-            "cancelId": 1
-        }).then((result) =>
-        {
-            this.#restartDialogOpen = false;
-            if (result.response !== 0) return;
-            if (this.#electronApp.isDocumentEdited() && !this.#electronApp._unsavedContentDialog()) return;
-            this.#restartRequested = true;
-            app.quit();
-        });
-    }
 }
 
 export default new ElectronDev();
