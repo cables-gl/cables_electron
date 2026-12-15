@@ -93,11 +93,33 @@ export default class PatchExportElectron
             }
 
             buildDir = fs.mkdtempSync(path.join(app.getPath("temp"), "cables_export_"));
+            // TODO remove: temporary log to find where resolved paths lose their leading slash on linux
+            const log = this._log;
+            log.warn("resolve debug: cwd", process.cwd(), "resourcesPath", process.resourcesPath, "entry", projectFile, "options", JSON.stringify(this.getBuildOptions(project)));
+            let badPaths = 0;
+            const resolveDebug = {
+                "apply": (resolver) =>
+                {
+                    ["resolve", "parsedResolve", "describedResolve", "relative", "describedRelative", "rawFile", "file", "existingFile", "resolved"].forEach((hookName) =>
+                    {
+                        resolver.getHook(hookName).tapAsync("cablesResolveDebug", (request, resolveContext, callback) =>
+                        {
+                            const p = String(request.path);
+                            if ((!path.isAbsolute(p) || (p.includes(".asar") && !p.startsWith(process.resourcesPath))) && badPaths < 20)
+                            {
+                                badPaths++;
+                                log.warn("resolve debug:", hookName, "path", p, "request", request.request, "context", JSON.stringify(request.context), "stack", (resolveContext.stack ? [...resolveContext.stack].slice(-5).join(" | ") : ""));
+                            }
+                            callback();
+                        });
+                    });
+                }
+            };
             await build({
                 "entry": projectFile,
                 "output": { "path": buildDir },
                 "options": this.getBuildOptions(project),
-                "overrides": { "all": { "resolve": { "symlinks": false }, "resolveLoader": { "symlinks": false } } }
+                "overrides": { "all": { "resolve": { "symlinks": false, "plugins": [resolveDebug] }, "resolveLoader": { "symlinks": false, "plugins": [resolveDebug] } } }
             }, this._log);
 
             const zip = archiver("zip", { "zlib": { "level": 0 }, "forceLocalTime": true });
