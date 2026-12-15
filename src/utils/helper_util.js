@@ -2,6 +2,7 @@ import { net } from "electron";
 import { promisify } from "util";
 import { SharedHelperUtil, utilProvider } from "cables-shared-api";
 import path from "path";
+import fs from "fs";
 import { fileURLToPath, pathToFileURL } from "url";
 import cables from "../cables.js";
 import settings from "../electron/electron_settings.js";
@@ -84,6 +85,65 @@ class HelperUtil extends SharedHelperUtil
             "hideEnvButton": true
         };
         return errorVars;
+    }
+
+    /**
+     * @param {String} baseDir
+     * @param {String} [fileName]
+     * @param {String} [dir]
+     * @returns {Object}
+     */
+    getFilesRecursive(baseDir, fileName = null, dir = null)
+    {
+        if (!dir) dir = baseDir;
+        let results = {};
+        const list = fs.readdirSync(dir);
+        list.forEach((file) =>
+        {
+            file = dir + "/" + file;
+            const stat = fs.statSync(file);
+            if (stat && stat.isDirectory())
+            {
+                if (path.basename(file) === "node_modules") return;
+                results = { ...results, ...this.getFilesRecursive(baseDir, fileName, file) };
+            }
+            else
+            {
+                const fileBaseName = file.replace(baseDir, "");
+                if (!fileName || fileBaseName.endsWith(fileName)) results[fileBaseName] = fs.readFileSync(file);
+            }
+        });
+        return results;
+    }
+
+    /**
+     * @param {String} baseDir
+     * @param {String} [fileName]
+     * @param {String} [dir]
+     * @returns {String[]}
+     */
+    getFileNamesRecursive(baseDir, fileName = null, dir = null)
+    {
+        if (!dir) dir = baseDir;
+        let results = [];
+        if (!fs.existsSync(dir)) return results;
+        const list = fs.readdirSync(dir);
+        list.forEach((file) =>
+        {
+            file = dir + "/" + file;
+            const stat = fs.statSync(file);
+            if (stat && stat.isDirectory())
+            {
+                if (path.basename(file) === "node_modules") return;
+                results = [...results, ...this.getFileNamesRecursive(baseDir, fileName, file)];
+            }
+            else
+            {
+                const fileBaseName = file.replace(baseDir, "");
+                if (!fileName || fileBaseName.endsWith(fileName)) results.push(fileBaseName);
+            }
+        });
+        return results;
     }
 }
 export default new HelperUtil(utilProvider);

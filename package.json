@@ -173,6 +173,7 @@
         "@babel/preset-env": "7.29.2",
         "@babel/plugin-transform-modules-systemjs": "7.29.4",
         "fs-extra": "11.2.0",
+        "handlebars": "4.7.10",
         "image-size": "1.0.2",
         "js-beautify": "1.15.4",
         "jsonfile": "6.1.0",
@@ -189,6 +190,7 @@
         "sanitize-filename": "1.6.3",
         "uuid-v4": "0.1.0",
         "uglify-js": "3.18.0",
+        "webpack": "5.106.2",
         "write-file-atomic": "6.0.0"
     },
     "devDependencies": {
@@ -203,7 +205,6 @@
         "rimraf": "6.0.1",
         "npm-run-all": "4.1.5",
         "terser-webpack-plugin": "5.3.10",
-        "webpack": "5.91.0",
         "webpack-bundle-analyzer": "4.10.2"
     },
     "allowScripts": {

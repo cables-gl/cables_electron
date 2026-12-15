@@ -77,7 +77,7 @@ class ElectronDev
     {
         const watchOptions = {
             "ignoreInitial": true,
-            "ignored": (file) => { return file.includes("/node_modules/") || path.basename(file).startsWith("."); }
+            "ignored": (file) => { return file.includes("node_modules") || path.basename(file).startsWith("."); }
         };
         const codeWatcher = chokidar.watch([path.join(this.#appPath, "src"), path.resolve(this.#appPath, "../shared/api")], watchOptions);
         this.#watchers.push(codeWatcher);

@@ -47,7 +47,7 @@ class CablesElectron extends Cables
     {
         if (!filePath) return false;
         if (!this.isPackaged()) return false;
-        return filePath.startsWith(this._cables.getOpsPath());
+        return filePath.startsWith(this.getOpsPath());
     }
 
     getPackagedPath()

@@ -13,7 +13,6 @@ export default class CablesElectron
     {
         this._logger = new Logger("electron");
         this._electron = window.nodeRequire("electron");
-        this._importSync = window.nodeRequire("import-sync");
 
         window.ipcRenderer = this._electron.ipcRenderer; // needed to have ipcRenderer in electron_editor.js
         this._settings = this._electron.ipcRenderer.sendSync("platformSettings") || {};
@@ -308,7 +307,9 @@ export default class CablesElectron
                     try
                     {
                         moduleFile = window.ipcRenderer.sendSync("getOpModuleLocation", { "opName": op.objName || op.name, "opId": op.opId, "moduleName": moduleName });
-                        this._loadedModules[moduleName] = this._importSync(moduleFile);
+                        // import-sync uses node's vm module, which electron does not support in the renderer, only load it when needed
+                        const importSync = window.nodeRequire("import-sync");
+                        this._loadedModules[moduleName] = importSync(moduleFile);
                         return this._loadedModules[moduleName];
                     }
                     catch (eImport)
