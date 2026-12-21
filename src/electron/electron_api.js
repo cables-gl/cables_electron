@@ -25,6 +25,8 @@ import PatchExportElectron from "../export/export_patch_electron.js";
 import HtmlExportElectron from "../export/export_html_electron.js";
 import storageUtil from "../utils/storage_util.js";
 
+const STANDALONE_EXTENSION = "Ops.Extension.Standalone";
+
 /**
  * @typedef {import("cables-shared-client").ApiResponse} ApiResponse
  */
@@ -524,7 +526,8 @@ class ElectronApi
         // ops in core and project dirs can be versions of each other, get the version info from all of them
         const projectDirDocs = projectsUtil.getOpDocsInProjectDirs(currentProject);
         const versionedDocs = doc.makeReadable(doc.getOpDocs().concat(projectDirDocs));
-        let cleanDocs = opsUtil.addVersionInfoToOps(versionedDocs, true);
+        const standaloneDocs = doc.makeReadable(doc.getCollectionOpDocs(STANDALONE_EXTENSION));
+        let cleanDocs = opsUtil.addVersionInfoToOps(versionedDocs.concat(standaloneDocs), true);
         cleanDocs = cleanDocs.filter((opDoc) => { return !opDoc.oldVersion && !opsUtil.isDeprecated(opDoc.name); });
 
         const unusedCollections = projectsUtil.getUnusedCollectionsInProjectDirs(currentProject);
@@ -550,7 +553,8 @@ class ElectronApi
         this._removedOpDocs = [];
         cleanDocs = cleanDocs.concat(removedDocs);
         const publicOnly = cables.isPackaged();
-        const extensions = await doc.getAllExtensionDocs(true, true, publicOnly);
+        let extensions = await doc.getAllExtensionDocs(true, true, publicOnly);
+        extensions = extensions.filter((extension) => { return extension.name !== STANDALONE_EXTENSION; });
         const teamNamespaces = [];
         Object.keys(collapsedCollections).forEach((collectionName) =>
         {
