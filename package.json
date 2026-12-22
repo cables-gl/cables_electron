@@ -14,6 +14,7 @@
         "node": "24.22.1"
     },
     "scripts": {
+        "postinstall": "install-electron",
         "start": "node start_dev.js",
         "start:debug": "node start_dev.js --inspect=9229",
         "start:help": "node start_dev.js --usage",
