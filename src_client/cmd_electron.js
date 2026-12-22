@@ -29,6 +29,12 @@ class CmdElectron
                 "icon": "op"
             },
             {
+                "cmd": "Create/update OGraf in patch dir",
+                "category": "patch",
+                "func": CmdElectron.exportOgraf,
+                "icon": "download"
+            },
+            {
                 "cmd": "Upload patch to cables.gl",
                 "category": "patch",
                 "func": CmdElectron.uploadPatchToServer,
@@ -171,6 +177,30 @@ class CmdElectron
                 closeTimeout = 5000;
                 setTimeout(() => { cablesElectron.gui.endModalLoading(); }, closeTimeout);
             }
+        });
+    }
+
+    static exportOgraf()
+    {
+        if (!cablesElectron.gui.savedState.isSaved)
+        {
+            cablesElectron.editor.notify("Save the patch before creating the OGraf");
+            return;
+        }
+
+        const loadingModal = cablesElectron.gui.startModalLoading("Building OGraf...");
+        cablesElectron.editor.api(TalkerAPI.ELECTRON_EXPORT_OGRAF, {}, (_err, r) =>
+        {
+            if (!_err && r && r.data)
+            {
+                loadingModal.setTask("saved to " + r.data.url);
+                setTimeout(() => { cablesElectron.gui.endModalLoading(); }, 2000);
+                return;
+            }
+            loadingModal.setTask("failed to build OGraf");
+            loadingModal.setTask("---");
+            loadingModal.setTask((_err && _err.msg) || "no response");
+            setTimeout(() => { cablesElectron.gui.endModalLoading(); }, 5000);
         });
     }
 

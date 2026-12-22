@@ -23,6 +23,7 @@ import filesUtil from "../utils/files_util.js";
 import libsUtil from "../utils/libs_util.js";
 import PatchExportElectron from "../export/export_patch_electron.js";
 import HtmlExportElectron from "../export/export_html_electron.js";
+import OgrafExportElectron from "../export/export_ograf_electron.js";
 import storageUtil from "../utils/storage_util.js";
 
 const STANDALONE_EXTENSION = "Ops.Extension.Standalone";
@@ -2071,6 +2072,20 @@ class ElectronApi
         catch (e)
         {
             if (e.msg === "CANCELLED") return this.error("CANCELLED", null, "info");
+            return this.error(e.msg || "ERROR", { "log": e.log || [] });
+        }
+    }
+
+    async exportOgraf()
+    {
+        const service = new OgrafExportElectron();
+        try
+        {
+            const result = await service.doExport(settings.getCurrentProject());
+            return this.success("OK", result);
+        }
+        catch (e)
+        {
             return this.error(e.msg || "ERROR", { "log": e.log || [] });
         }
     }
