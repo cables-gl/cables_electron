@@ -13,9 +13,9 @@ import cables from "../cables.js";
 import electronApp from "./main.js";
 
 /**
- * @typedef ElectronSettings
- * @property {any} defaults
- * @property {string} configName
+ * @typedef ElectronOptions
+ * @property {Object} [defaults]
+ * @property {String} [configName]
  *
  */
 class ElectronSettings
@@ -38,7 +38,7 @@ class ElectronSettings
 
     PROJECT_OP_DIR = "./ops";
 
-    /** @type ElectronSettings */
+    /** @type ElectronOptions */
     #opts = { "defaults": {} };
 
     #data = {};
@@ -142,7 +142,7 @@ class ElectronSettings
     /**
      *
      * @param {String} key
-     * @param {Any} val
+     * @param {any} val
      * @param {Boolean} [temporary=false]
      */
     set(key, val, temporary = false)
@@ -602,7 +602,7 @@ class ElectronSettings
         }
         dirs = helper.uniqueArray(dirs);
         this.set(this.#OP_DIRS_FIELD, dirs);
-        projectsUtil.invalidateProjectCaches(opDir, atTop);
+        projectsUtil.invalidateProjectCaches();
         return dirs;
     }
 
@@ -620,7 +620,7 @@ class ElectronSettings
         });
         dirs = helper.uniqueArray(dirs);
         this.set(this.#OP_DIRS_FIELD, dirs);
-        projectsUtil.invalidateProjectCaches(opDir);
+        projectsUtil.invalidateProjectCaches();
         return dirs;
     }
 

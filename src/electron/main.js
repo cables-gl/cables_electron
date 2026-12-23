@@ -1324,14 +1324,14 @@ class ElectronApp
                 }
                 catch (e)
                 {
-                    this.#log.logStartup("failed to update op caches!", e);
+                    this.#log.logStartup("failed to update op caches!");
                     this.rebuildOpDocCache(cb);
                     return;
                 }
                 cb();
             }).catch((e) =>
             {
-                this.#log.logStartup("failed to parse opdocs cache file!", e);
+                this.#log.logStartup("failed to parse opdocs cache file!");
                 this.rebuildOpDocCache(cb);
             });
         }

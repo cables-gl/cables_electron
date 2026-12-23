@@ -15,6 +15,10 @@ import helper from "../utils/helper_util.js";
 import electronApp from "./main.js";
 import projectsUtil from "../utils/projects_util.js";
 
+/**
+ * @typedef {Request & { params: Object<string, String>, query: Object<string, String> }} EndpointRequest
+ */
+
 protocol.registerSchemesAsPrivileged([
     {
         "scheme": "cables",
@@ -170,7 +174,7 @@ class ElectronEndpoint
     }
 
     /**
-     * @param {Request} req
+     * @param {EndpointRequest} req
      * @param {String} filePath
      * @param {String} [contentType] guessed from the filename if not set
      * @param {Number} [statusCode=200]
@@ -187,7 +191,7 @@ class ElectronEndpoint
     }
 
     /**
-     * @param {Request} req
+     * @param {EndpointRequest} req
      * @param {String} filename
      * @param {Boolean} [isPlaceholder=false]
      * @returns {Promise<Response>}
@@ -217,7 +221,7 @@ class ElectronEndpoint
     }
 
     /**
-     * @param {Request} req
+     * @param {EndpointRequest} req
      * @returns {Response}
      */
     apiGetCoreLib(req)
@@ -227,7 +231,7 @@ class ElectronEndpoint
     }
 
     /**
-     * @param {Request} req
+     * @param {EndpointRequest} req
      * @returns {Response}
      */
     apiGetLib(req)
@@ -237,7 +241,7 @@ class ElectronEndpoint
     }
 
     /**
-     * @param {Request} req
+     * @param {EndpointRequest} req
      * @returns {Promise<Response>}
      */
     async apiGetOpLib(req)
@@ -256,7 +260,7 @@ class ElectronEndpoint
     }
 
     /**
-     * @param {Request} req
+     * @param {EndpointRequest} req
      * @returns {Promise<Response>}
      */
     async getAvatar(req)
@@ -265,7 +269,7 @@ class ElectronEndpoint
     }
 
     /**
-     * @param {Request} req
+     * @param {EndpointRequest} req
      * @returns {Promise<Response>}
      */
     async imageAvatar(req)
@@ -275,7 +279,7 @@ class ElectronEndpoint
     }
 
     /**
-     * @param {Request} req
+     * @param {EndpointRequest} req
      * @returns {Response}
      */
     apiGetProjectOpsCode(req)
@@ -284,7 +288,7 @@ class ElectronEndpoint
     }
 
     /**
-     * @param {Request} req
+     * @param {EndpointRequest} req
      * @returns {Response}
      */
     apiGetCollectionOpsCode(req)
@@ -297,7 +301,7 @@ class ElectronEndpoint
     }
 
     /**
-     * @param {Request} req
+     * @param {EndpointRequest} req
      * @returns {Response}
      */
     apiGetBaseOpsCode(req)
@@ -307,7 +311,7 @@ class ElectronEndpoint
     }
 
     /**
-     * @param {Request} req
+     * @param {EndpointRequest} req
      * @returns {Response}
      */
     apiOpLayout(req)
@@ -317,7 +321,7 @@ class ElectronEndpoint
     }
 
     /**
-     * @param {Request} req
+     * @param {EndpointRequest} req
      * @returns {Response}
      */
     apiGetOpCode(req)
@@ -330,7 +334,7 @@ class ElectronEndpoint
     }
 
     /**
-     * @param {Request} req
+     * @param {EndpointRequest} req
      * @returns {Promise<Response>}
      */
     async viewOpScreenshot(req)
@@ -341,7 +345,7 @@ class ElectronEndpoint
     }
 
     /**
-     * @param {Request} req
+     * @param {EndpointRequest} req
      * @returns {Promise<Response>}
      */
     async viewEditProject(req)
@@ -360,7 +364,7 @@ class ElectronEndpoint
     }
 
     /**
-     * @param {Request} req
+     * @param {EndpointRequest} req
      * @returns {Promise<Response>}
      */
     async openDir(req)
@@ -417,7 +421,7 @@ class ElectronEndpoint
 
     /**
      *
-     * @param {Boolean} preview
+     * @param {Boolean|String} preview
      * @returns {String}
      */
     _getCoreOpsCode(preview)
@@ -425,14 +429,14 @@ class ElectronEndpoint
         // newer versions of core ops can be in the op dirs of the project, leave out the old core version then
         const project = settings.getCurrentProject();
         const opDocs = doc.getOpDocs().concat(project ? projectsUtil.getOpDocsInProjectDirs(project) : []);
-        const code = opsUtil.buildCode(cables.getCoreOpsPath(), null, true, true, opDocs, preview);
+        const code = opsUtil.buildCode(cables.getCoreOpsPath(), null, true, true, opDocs, /** @type {Boolean} */ (preview));
         if (!code) this._log.warn("FAILED TO GET CODE FOR COREOPS FROM", cables.getCoreOpsPath());
         return code;
     }
 
     /**
      *
-     * @param {Boolean} preview
+     * @param {Boolean|String} preview
      * @returns {String}
      */
     _getProjectOpsCode(preview)
@@ -504,7 +508,7 @@ class ElectronEndpoint
     /**
      *
      * @param {String} opName
-     * @param {Boolean} [preview=false]
+     * @param {Boolean|String} [preview=false]
      * @returns {String}
      */
     _getOpCode(opName, preview = false)
