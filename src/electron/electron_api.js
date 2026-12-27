@@ -2447,7 +2447,7 @@ class ElectronApi
         }
     }
 
-    async rebuildOpCache(data)
+    async rebuildOpCache()
     {
         const rebuildOpDocCache = promisify(electronApp.rebuildOpDocCache).bind(electronApp);
         const docs = await rebuildOpDocCache();
@@ -2457,7 +2457,7 @@ class ElectronApi
     /**
      *
      * @param {String} msg
-     * @param {Any} [data]
+     * @param {any} [data]
      * @param {Boolean} [raw]
      * @returns {ApiResponse}
      */
