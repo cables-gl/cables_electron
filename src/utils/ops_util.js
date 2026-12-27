@@ -37,7 +37,7 @@ class OpsUtil extends SharedOpsUtil
                 "brace_style": "expand,preserve-inline",
                 "space_before_conditional": true,
                 "unescape_strings": false,
-                "jslint_happy": false,
+                "jslint_happy": true,
                 "end_with_newline": true,
                 "wrap_line_length": "0",
                 "indent_inner_html": false,
