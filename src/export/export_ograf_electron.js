@@ -1,4 +1,5 @@
 import path from "path";
+import sanitizeFileName from "sanitize-filename";
 import { build } from "cables-shared-builder";
 import helper from "../utils/helper_util.js";
 import settings from "../electron/electron_settings.js";
@@ -10,6 +11,15 @@ export default class OgrafExportElectron extends PatchExportElectron
     static getName()
     {
         return "ograf";
+    }
+
+    /**
+     * @param {String} patchName
+     * @returns {String}
+     */
+    getOgrafExportDirName(patchName)
+    {
+        return sanitizeFileName(patchName).replace(/ /g, "_") + "_ograf";
     }
 
     /**
@@ -26,7 +36,7 @@ export default class OgrafExportElectron extends PatchExportElectron
     }
 
     /**
-     * builds into ograf/ next to the patch file
+     * builds into <patchname>_ograf/ next to the patch file
      *
      * @param {Project} project
      * @returns {Promise<{url: String, log: Object[]}>} throws an error with msg and log
@@ -47,7 +57,7 @@ export default class OgrafExportElectron extends PatchExportElectron
             project.exports = (project.exports || 0) + 1;
             projectsUtil.writeProjectToFile(projectFile, project);
 
-            const exportDir = path.join(path.dirname(projectFile), "ograf");
+            const exportDir = path.join(path.dirname(projectFile), this.getOgrafExportDirName(project.name));
             await build({
                 "entry": projectFile,
                 "output": { "path": exportDir },
