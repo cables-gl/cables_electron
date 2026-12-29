@@ -27,9 +27,11 @@ import OgrafExportElectron from "../export/export_ograf_electron.js";
 import storageUtil from "../utils/storage_util.js";
 
 const STANDALONE_EXTENSION = "Ops.Extension.Standalone";
+const MAX_RECENT_PATCHES = 30;
 
 /**
- * @typedef {import("cables-shared-client").ApiResponse} ApiResponse
+ * @template [T=any]
+ * @typedef {import("cables-shared-client").ApiResponse<T>} ApiResponse
  */
 
 class ElectronApi
@@ -1109,7 +1111,8 @@ class ElectronApi
     {
         const recents = settings.getRecentProjects();
         const result = [];
-        for (let i = 0; i < recents.length; i++)
+        const numPatches = Math.min(recents.length, MAX_RECENT_PATCHES);
+        for (let i = 0; i < numPatches; i++)
         {
             const recentProject = recents[i];
             let screenShot = recentProject.screenshot;
@@ -1121,7 +1124,7 @@ class ElectronApi
             result[i] = recentProject;
             result[i].thumbnail = screenShot;
         }
-        return this.success("OK", result.slice(0, 10), true);
+        return this.success("OK", result, true);
     }
 
     async opCreate(data)

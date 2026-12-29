@@ -51,12 +51,17 @@ class ProjectsUtil extends SharedProjectsUtil
         return path.join(screenShotPath, "/", filesUtil.realSanitizeFilename(proj.name) + "." + ext);
     }
 
+    /**
+     *
+     * @param {User} [owner]
+     * @returns {Project}
+     */
     generateNewProject(owner)
     {
         if (!owner) owner = settings.getCurrentUser();
-        const now = Date.now();
+        const now = new Date();
         const projectId = helper.generateRandomId();
-        const shortId = helper.generateShortId(projectId, now);
+        const shortId = helper.generateShortId(projectId, now.getTime());
         const randomize = settings.getUserSetting("randomizePatchName", false);
         const newProjectName = this.getNewProjectName(randomize);
 

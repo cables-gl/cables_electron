@@ -18,6 +18,19 @@ import electronApp from "./main.js";
  * @property {String} [configName]
  *
  */
+
+/**
+ * @typedef RecentProject
+ * @property {String} _id
+ * @property {String} shortId
+ * @property {String} name
+ * @property {String} [screenshot]
+ * @property {Date} created
+ * @property {Date} updated
+ * @property {Number|null} fileMtime
+ * @property {String} [thumbnail]
+ */
+
 class ElectronSettings
 {
 
@@ -130,6 +143,12 @@ class ElectronSettings
         return this.#data;
     }
 
+    /**
+     *
+     * @param {String} key
+     * @param {*} defaultValue
+     * @returns
+     */
     get(key, defaultValue = null)
     {
         if (!this.#data)
@@ -235,6 +254,10 @@ class ElectronSettings
         this.set(this.#LAST_OP_DIR_PARENT_FIELD, dir);
     }
 
+    /**
+     *
+     * @returns {User}
+     */
     getCurrentUser()
     {
         let username = this.getUserSetting("authorName", "") || "";
@@ -245,8 +268,7 @@ class ElectronSettings
             "isStaff": false,
             "usernameLowercase": username.toLowerCase(),
             "isAdmin": false,
-            "theme": "dark",
-            "created": Date.now()
+            "created": new Date()
         };
     }
 
@@ -345,10 +367,38 @@ class ElectronSettings
         }
     }
 
+    /**
+     * @returns {RecentProject[]}
+     */
     getRecentProjects()
     {
-        const recentProjects = this.get(this.#RECENT_PROJECTS_FIELD) || {};
-        return Object.values(recentProjects);
+        const recents = this.get(this.#RECENT_PROJECTS_FIELD) || {};
+        const files = Object.keys(recents);
+        const recentProjects = [];
+        let changed = false;
+        for (let i = 0; i < files.length; i++)
+        {
+            const file = files[i];
+            const fileMtime = this._getFileMtime(file);
+            if (!fileMtime) continue;
+
+            if (!recents[file] || recents[file].fileMtime !== fileMtime)
+            {
+                try
+                {
+                    recents[file] = this._toRecentProjectInfo(jsonfile.readFileSync(file), fileMtime);
+                    changed = true;
+                }
+                catch (e)
+                {
+                    this.#log.info("failed to parse project file for recent projects, ignoring", file);
+                    continue;
+                }
+            }
+            if (recents[file]) recentProjects.push(recents[file]);
+        }
+        if (changed) this.setRecentProjects(recents);
+        return recentProjects;
     }
 
     getRecentProjectFile(projectId)
@@ -380,62 +430,32 @@ class ElectronSettings
     }
 
     /**
-     * @param {String} [projectFile] patch file to add or update
-     * @param {Object} [project] the patch in that file
+     * @param {String} projectFile
+     * @param {Project} project
      */
-    _updateRecentProjects(projectFile = null, project = null)
+    _updateRecentProjects(projectFile, project)
     {
         const recents = this.get(this.#RECENT_PROJECTS_FIELD) || {};
-        if (projectFile && project) recents[projectFile] = this._toRecentProjectInfo(project);
-
-        const mtimes = {};
-        let files = Object.keys(recents);
-        files = files.filter((f) =>
-        {
-            try
-            {
-                mtimes[f] = fs.statSync(f).mtimeMs;
-                return true;
-            }
-            catch (e)
-            {
-                return false;
-            }
-        });
-        if (recents[projectFile]) recents[projectFile].fileMtime = mtimes[projectFile];
-        files = files.sort((f1, f2) =>
-        {
-            const p1 = recents[f1];
-            const p2 = recents[f2];
-            if (!p1 || !p1.updated) return 1;
-            if (!p2 || !p2.updated) return -1;
-            return p2.updated - p1.updated;
-        });
-        files = helper.uniqueArray(files);
+        delete recents[projectFile];
         const newRecents = {};
-        for (let i = 0; i < 10; i++)
+        newRecents[projectFile] = this._toRecentProjectInfo(project, this._getFileMtime(projectFile));
+        this.setRecentProjects(Object.assign(newRecents, recents));
+    }
+
+    /**
+     * @param {String} file
+     * @returns {Number|null}
+     */
+    _getFileMtime(file)
+    {
+        try
         {
-            if (i > files.length) break;
-            const key = files[i];
-            if (key)
-            {
-                if (recents[key] && recents[key].fileMtime === mtimes[key])
-                {
-                    newRecents[key] = recents[key];
-                    continue;
-                }
-                try
-                {
-                    const recentProject = jsonfile.readFileSync(key);
-                    newRecents[key] = this._toRecentProjectInfo(recentProject, mtimes[key]);
-                }
-                catch (e)
-                {
-                    this.#log.info("failed to parse project file for recent projects, ignoring", key);
-                }
-            }
+            return fs.statSync(file).mtimeMs;
         }
-        this.setRecentProjects(newRecents);
+        catch (e)
+        {
+            return null;
+        }
     }
 
     _setCurrentProjectFile(value)
@@ -444,9 +464,9 @@ class ElectronSettings
     }
 
     /**
-     * @param {Object} project
+     * @param {Project & {screenshot?: String}} project
      * @param {Number|null} [fileMtime]
-     * @returns {Object|null}
+     * @returns {RecentProject|null}
      */
     _toRecentProjectInfo(project, fileMtime = null)
     {
@@ -487,7 +507,7 @@ class ElectronSettings
                 project.summary.title = project.name;
                 projectsUtil.writeProjectToFile(projectFile, project);
             }
-            this._updateRecentProjects();
+            this.addToRecentProjects(projectFile, project);
         }
         electronApp.updateTitle();
     }
