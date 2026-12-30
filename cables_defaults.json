@@ -29,7 +29,8 @@
                 "Ops.Team.WebLLM",
                 "Ops.Team.Lasers",
                 "Ops.Team.SwarmMotion",
-                "Ops.Team.SpatialAudio"
+                "Ops.Team.SpatialAudio",
+                "Ops.Team.OGraf"
             ]
         }
     ],
