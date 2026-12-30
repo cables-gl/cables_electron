@@ -27,11 +27,20 @@ import OgrafExportElectron from "../export/export_ograf_electron.js";
 import storageUtil from "../utils/storage_util.js";
 
 const STANDALONE_EXTENSION = "Ops.Extension.Standalone";
-const MAX_RECENT_PATCHES = 30;
 
 /**
  * @template [T=any]
  * @typedef {import("cables-shared-client").ApiResponse<T>} ApiResponse
+ */
+
+/** @typedef {import("cables-shared-client").OpDoc} OpDoc */
+
+/**
+ * @typedef ApiErrorResponse
+ * @property {Boolean} error
+ * @property {String} msg
+ * @property {String} level
+ * @property {any} [data]
  */
 
 class ElectronApi
@@ -313,11 +322,11 @@ class ElectronApi
         const re = {
             "msg": "PROJECT_SAVED"
         };
-        currentProject.updated = Date.now();
+        currentProject.updated = new Date();
         currentProject.updatedByUser = settings.getCurrentUser().username;
         projectsUtil.writeProjectToFile(currentProjectFile, currentProject, patch);
         this.loadProject(currentProjectFile);
-        re.updated = currentProject.updated;
+        re.updated = currentProject.updated.toJSON();
         re.updatedByUser = currentProject.updatedByUser;
         re.currentPatchDir = currentProjectFile;
         return this.success("OK", re, true);
@@ -1088,7 +1097,7 @@ class ElectronApi
      * get the patches of a public/unlisted patchlist, op test patchlists are always loaded from the dev server (no api key needed)
      * @param {Object} data
      * @param {String} data.listId
-     * @returns {Promise<ApiResponse>}
+     * @returns {Promise<ApiResponse|ApiErrorResponse>}
      */
     async getPatchlistPatches(data)
     {
@@ -1111,8 +1120,7 @@ class ElectronApi
     {
         const recents = settings.getRecentProjects();
         const result = [];
-        const numPatches = Math.min(recents.length, MAX_RECENT_PATCHES);
-        for (let i = 0; i < numPatches; i++)
+        for (let i = 0; i < recents.length; i++)
         {
             const recentProject = recents[i];
             let screenShot = recentProject.screenshot;
@@ -1459,7 +1467,7 @@ class ElectronApi
      *
      * @param {Object} options
      * @param {String} options.opName
-     * @returns {ApiResponse}
+     * @returns {Promise<ApiResponse>}
      */
     async openOpDir(options)
     {
@@ -1594,9 +1602,9 @@ class ElectronApi
         origProject.summary.title = origProject.name;
         origProject.userId = currentUser._id;
         origProject.cachedUsername = currentUser.username;
-        origProject.created = Date.now();
+        origProject.created = new Date();
         origProject.cloneOf = origProject._id;
-        origProject.updated = Date.now();
+        origProject.updated = new Date();
         origProject.users = collaborators;
         origProject.usersReadOnly = usersReadOnly;
         origProject.visibility = "private";
@@ -2482,6 +2490,13 @@ class ElectronApi
         }
     }
 
+    /**
+     *
+     * @param {String} msg
+     * @param {any} [data]
+     * @param {String} [level]
+     * @returns {ApiErrorResponse}
+     */
     error(msg, data = null, level = "warn")
     {
         const error = {

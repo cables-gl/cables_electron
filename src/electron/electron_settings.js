@@ -25,8 +25,8 @@ import electronApp from "./main.js";
  * @property {String} shortId
  * @property {String} name
  * @property {String} [screenshot]
- * @property {Date} created
- * @property {Date} updated
+ * @property {String|null} created
+ * @property {String|null} updated
  * @property {Number|null} fileMtime
  * @property {String} [thumbnail]
  */
@@ -50,6 +50,7 @@ class ElectronSettings
     #WINDOW_ZOOM_FACTOR = "windowZoomFactor";
 
     PROJECT_OP_DIR = "./ops";
+    MAX_RECENT_PROJECTS = 30;
 
     /** @type ElectronOptions */
     #opts = { "defaults": {} };
@@ -139,7 +140,8 @@ class ElectronSettings
         }
     }
 
-    getAll() {
+    getAll()
+    {
         return this.#data;
     }
 
@@ -147,7 +149,7 @@ class ElectronSettings
      *
      * @param {String} key
      * @param {*} defaultValue
-     * @returns
+     * @returns {any}
      */
     get(key, defaultValue = null)
     {
@@ -192,7 +194,8 @@ class ElectronSettings
     #getPersistentData()
     {
         const data = { ...this.#data };
-        Object.keys(this.#temporaryData).forEach((key) => {
+        Object.keys(this.#temporaryData).forEach((key) =>
+        {
             delete data[key];
         });
         delete data.paths;
@@ -289,8 +292,9 @@ class ElectronSettings
      *
      * @returns {Object}
      */
-    getUserSettings() {
-        return this.get(this.#USER_SETTINGS_FIELD, {})
+    getUserSettings()
+    {
+        return this.get(this.#USER_SETTINGS_FIELD, {});
     }
 
     getCurrentProjectFile()
@@ -368,25 +372,29 @@ class ElectronSettings
     }
 
     /**
+     *
      * @returns {RecentProject[]}
      */
     getRecentProjects()
     {
         const recents = this.get(this.#RECENT_PROJECTS_FIELD) || {};
         const files = Object.keys(recents);
+        const newRecents = {};
         const recentProjects = [];
+        let numRecents = 0;
         let changed = false;
         for (let i = 0; i < files.length; i++)
         {
+            if (numRecents >= this.MAX_RECENT_PROJECTS) break;
+
             const file = files[i];
             const fileMtime = this._getFileMtime(file);
-            if (!fileMtime) continue;
-
-            if (!recents[file] || recents[file].fileMtime !== fileMtime)
+            let recent = recents[file];
+            if (fileMtime && (!recent || recent.fileMtime !== fileMtime))
             {
                 try
                 {
-                    recents[file] = this._toRecentProjectInfo(jsonfile.readFileSync(file), fileMtime);
+                    recent = this._toRecentProjectInfo(jsonfile.readFileSync(file), fileMtime);
                     changed = true;
                 }
                 catch (e)
@@ -395,9 +403,13 @@ class ElectronSettings
                     continue;
                 }
             }
-            if (recents[file]) recentProjects.push(recents[file]);
+            if (!recent) continue;
+            newRecents[file] = recent;
+            numRecents++;
+            // keep missing files stored, they might be on a disconnected drive
+            if (fileMtime) recentProjects.push(recent);
         }
-        if (changed) this.setRecentProjects(recents);
+        if (changed || numRecents !== files.length) this.setRecentProjects(newRecents);
         return recentProjects;
     }
 
@@ -417,8 +429,8 @@ class ElectronSettings
 
     setRecentProjects(recents)
     {
-        if (!recents) recents = {};
-        return this.set(this.#RECENT_PROJECTS_FIELD, recents);
+        const newest = Object.entries(recents || {}).slice(0, this.MAX_RECENT_PROJECTS);
+        return this.set(this.#RECENT_PROJECTS_FIELD, Object.fromEntries(newest));
     }
 
     replaceInRecentProjects(oldFile, newFile, newProject)
@@ -476,12 +488,11 @@ class ElectronSettings
             "shortId": project.shortId,
             "name": project.name,
             "screenshot": project.screenshot,
-            "created": project.created,
-            "updated": project.updated,
+            "created": new Date(project.created).toJSON(),
+            "updated": new Date(project.updated).toJSON(),
             "fileMtime": fileMtime
         };
     }
-
 
     _setCurrentProjectDir(value)
     {
@@ -544,7 +555,8 @@ class ElectronSettings
      *
      * @returns {Boolean}
      */
-    getOpenDevTools() {
+    getOpenDevTools()
+    {
         return !!this.get(this.#OPEN_DEV_TOOLS_FIELD, false);
     }
 
@@ -552,7 +564,8 @@ class ElectronSettings
      *
      * @param {Boolean} value
      */
-    setOpenDevTools(value) {
+    setOpenDevTools(value)
+    {
         this.set(this.#OPEN_DEV_TOOLS_FIELD, !!value);
     }
 
@@ -560,7 +573,8 @@ class ElectronSettings
      *
      * @returns {Object<String, Object>}
      */
-    getWindowBounds() {
+    getWindowBounds()
+    {
         return this.get(this.#WINDOW_BOUNDS, {});
     }
 
@@ -568,15 +582,17 @@ class ElectronSettings
      *
      * @param {Object<String, Object>} value
      */
-    setWindowBounds(value) {
-        this.set(this.#WINDOW_BOUNDS, value)
+    setWindowBounds(value)
+    {
+        this.set(this.#WINDOW_BOUNDS, value);
     }
 
     /**
      *
      * @returns {Number}
      */
-    getWindowZoomFactor() {
+    getWindowZoomFactor()
+    {
         return this.get(this.#WINDOW_ZOOM_FACTOR, 1.0);
     }
 
@@ -584,10 +600,10 @@ class ElectronSettings
      *
      * @param {Number} value
      */
-    setWindowZoomFactor(value) {
-        this.set(this.#WINDOW_ZOOM_FACTOR, value)
+    setWindowZoomFactor(value)
+    {
+        this.set(this.#WINDOW_ZOOM_FACTOR, value);
     }
-
 
     /**
      *
